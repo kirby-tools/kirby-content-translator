@@ -3,8 +3,8 @@ import type {
   KirbyBlocksFieldProps,
   KirbyFieldProps,
   KirbyLayoutFieldProps,
-} from "kirby-types";
-import { isObject } from "utilful";
+} from 'kirby-types'
+import { isObject } from 'utilful'
 
 /**
  * Checks whether a block carries translatable content and is not hidden.
@@ -12,28 +12,24 @@ import { isObject } from "utilful";
  */
 export function isBlockTranslatable(block: KirbyBlock) {
   return (
-    isObject(block.content) &&
-    block.id != null &&
-    block.isHidden !== true &&
-    block.type !== "code"
-  );
+    isObject(block.content) && block.id != null && block.isHidden !== true && block.type !== 'code'
+  )
 }
 
 export function flattenTabFields(
-  fieldsets:
-    KirbyBlocksFieldProps["fieldsets"] | KirbyLayoutFieldProps["fieldsets"],
+  fieldsets: KirbyBlocksFieldProps['fieldsets'] | KirbyLayoutFieldProps['fieldsets'],
   block: KirbyBlock,
 ): Record<string, KirbyFieldProps> {
-  const flattenedFields: Record<string, KirbyFieldProps> = {};
-  const blockFieldset = fieldsets[block.type];
+  const flattenedFields: Record<string, KirbyFieldProps> = {}
+  const blockFieldset = fieldsets[block.type]
 
   if (!blockFieldset?.tabs) {
-    return flattenedFields;
+    return flattenedFields
   }
 
   for (const tab of Object.values(blockFieldset.tabs)) {
-    Object.assign(flattenedFields, tab.fields);
+    Object.assign(flattenedFields, tab.fields)
   }
 
-  return flattenedFields;
+  return flattenedFields
 }

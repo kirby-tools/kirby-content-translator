@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps({
   value: {
     type: Number,
     default: 0,
   },
-});
+})
 
-const SIZE = 64;
-const STROKE_WIDTH = 4;
-const RADIUS = (SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const SIZE = 64
+const STROKE_WIDTH = 4
+const RADIUS = (SIZE - STROKE_WIDTH) / 2
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-const offset = computed(() => CIRCUMFERENCE * (1 - props.value / 100));
+const offset = computed(() => CIRCUMFERENCE * (1 - props.value / 100))
 </script>
 
 <template>

@@ -2,7 +2,7 @@ type: pages
 headline: Projects
 parent: site.find("projects")
 size: small
-info: "{{ page.category }}"
+info: '{{ page.category }}'
 layout: cards
 template: project
 empty: No projects yet

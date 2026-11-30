@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { TranslatorAction } from "../../utils/actions";
-import { computed } from "vue";
+import type { PropType } from 'vue'
+import type { TranslatorAction } from '../../utils/actions'
+import { computed } from 'vue'
 
 const props = defineProps({
   actions: {
     type: Array as PropType<TranslatorAction[][]>,
     required: true,
   },
-});
+})
 
 const emit = defineEmits<{
-  (event: "run", action: TranslatorAction): void;
-}>();
+  (event: 'run', action: TranslatorAction): void
+}>()
 
-const groups = computed(() => props.actions.filter((group) => group.length));
+const groups = computed(() => props.actions.filter((group) => group.length))
 </script>
 
 <template>

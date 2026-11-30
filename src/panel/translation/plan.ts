@@ -10,17 +10,17 @@
  */
 
 export interface ModelFacts {
-  isHomePage: boolean;
-  isErrorPage: boolean;
-  isFileModel: boolean;
-  isSiteModel: boolean;
+  isHomePage: boolean
+  isErrorPage: boolean
+  isFileModel: boolean
+  isSiteModel: boolean
   /** Users carry a name, not a title or slug. */
-  isUserModel: boolean;
+  isUserModel: boolean
 }
 
 interface TitleSlugConfigFacts {
-  isTitleTranslationEnabled: boolean;
-  isSlugTranslationEnabled: boolean;
+  isTitleTranslationEnabled: boolean
+  isSlugTranslationEnabled: boolean
 }
 
 export interface ImportFacts extends ModelFacts, TitleSlugConfigFacts {
@@ -29,21 +29,20 @@ export interface ImportFacts extends ModelFacts, TitleSlugConfigFacts {
    * one), not the import source – changing the default language's slug would
    * rename the page folder.
    */
-  isCurrentLanguageDefault: boolean;
+  isCurrentLanguageDefault: boolean
 }
 
 export interface ImportPlan {
   /** The title is patched verbatim from the source model – never translated. */
-  shouldPatchTitle: boolean;
+  shouldPatchTitle: boolean
   /** The slug is derived from the untranslated source title. */
-  shouldPatchSlug: boolean;
+  shouldPatchSlug: boolean
 }
 
-export interface SingleTranslationFacts
-  extends ModelFacts, TitleSlugConfigFacts {
+export interface SingleTranslationFacts extends ModelFacts, TitleSlugConfigFacts {
   /** Default-language slugs are never patched – the page folder would be renamed. */
-  isTargetLanguageDefault: boolean;
-  hasTitle: boolean;
+  isTargetLanguageDefault: boolean
+  hasTitle: boolean
 }
 
 export interface BatchLanguageFacts extends ModelFacts, TitleSlugConfigFacts {
@@ -52,59 +51,49 @@ export interface BatchLanguageFacts extends ModelFacts, TitleSlugConfigFacts {
    * checked even though the batch dialog already filters the default language
    * out of the selection. The planner must not trust its callers' filtering.
    */
-  isTargetLanguageDefault: boolean;
+  isTargetLanguageDefault: boolean
 }
 
 export interface TitleSlugPlan {
   /** Whether the executor translates the title at all. */
-  shouldRequestTitleTranslation: boolean;
-  shouldPatchTitle: boolean;
+  shouldRequestTitleTranslation: boolean
+  shouldPatchTitle: boolean
   /** The slug is derived from the translated title. */
-  shouldPatchSlug: boolean;
+  shouldPatchSlug: boolean
 }
 
 export function planImport(facts: ImportFacts): ImportPlan {
   return {
     shouldPatchTitle: isTitleEligible(facts),
-    shouldPatchSlug:
-      isSlugEligibleModel(facts) && !facts.isCurrentLanguageDefault,
-  };
+    shouldPatchSlug: isSlugEligibleModel(facts) && !facts.isCurrentLanguageDefault,
+  }
 }
 
-export function planSingleTranslation(
-  facts: SingleTranslationFacts,
-): TitleSlugPlan {
-  const isTitlePatchEligible = isTitleEligible(facts) && facts.hasTitle;
+export function planSingleTranslation(facts: SingleTranslationFacts): TitleSlugPlan {
+  const isTitlePatchEligible = isTitleEligible(facts) && facts.hasTitle
   const isSlugPatchEligible =
-    isSlugEligibleModel(facts) &&
-    !facts.isTargetLanguageDefault &&
-    facts.hasTitle;
+    isSlugEligibleModel(facts) && !facts.isTargetLanguageDefault && facts.hasTitle
 
   return {
     shouldRequestTitleTranslation: isTitlePatchEligible || isSlugPatchEligible,
     shouldPatchTitle: isTitlePatchEligible,
     shouldPatchSlug: isSlugPatchEligible,
-  };
+  }
 }
 
-export function planBatchLanguageTranslation(
-  facts: BatchLanguageFacts,
-): TitleSlugPlan {
-  const isTitlePatchEligible = isTitleEligible(facts);
-  const isSlugPatchEligible =
-    isSlugEligibleModel(facts) && !facts.isTargetLanguageDefault;
+export function planBatchLanguageTranslation(facts: BatchLanguageFacts): TitleSlugPlan {
+  const isTitlePatchEligible = isTitleEligible(facts)
+  const isSlugPatchEligible = isSlugEligibleModel(facts) && !facts.isTargetLanguageDefault
 
   return {
     shouldRequestTitleTranslation: isTitlePatchEligible || isSlugPatchEligible,
     shouldPatchTitle: isTitlePatchEligible,
     shouldPatchSlug: isSlugPatchEligible,
-  };
+  }
 }
 
 function isTitleEligible(facts: ModelFacts & TitleSlugConfigFacts) {
-  return (
-    facts.isTitleTranslationEnabled && !facts.isFileModel && !facts.isUserModel
-  );
+  return facts.isTitleTranslationEnabled && !facts.isFileModel && !facts.isUserModel
 }
 
 function isSlugEligibleModel(facts: ModelFacts & TitleSlugConfigFacts) {
@@ -115,5 +104,5 @@ function isSlugEligibleModel(facts: ModelFacts & TitleSlugConfigFacts) {
     !facts.isFileModel &&
     !facts.isSiteModel &&
     !facts.isUserModel
-  );
+  )
 }

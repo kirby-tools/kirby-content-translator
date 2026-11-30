@@ -1,2 +1,2 @@
-export * from "./ai";
-export * from "./deepl";
+export * from './ai'
+export * from './deepl'

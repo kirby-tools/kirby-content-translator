@@ -1,70 +1,65 @@
-import type { PanelLanguageInfo } from "kirby-types";
-import type { Mock } from "vitest";
-import type {
-  PluginConfig,
-  TranslatorOptions,
-  VariablesResponse,
-} from "../../../src/panel/types";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PanelLanguageInfo } from 'kirby-types'
+import type { Mock } from 'vitest'
+import type { PluginConfig, TranslatorOptions, VariablesResponse } from '../../../src/panel/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Assigned in `beforeEach` and read lazily by the mocks below.
-let panel: ReturnType<typeof createPanelStub>;
-let openFieldsDialog: Mock<(options: any) => Promise<any>>;
-let pluginConfig: Partial<PluginConfig>;
-let variablesResponses: VariablesResponse[];
-let translateTexts: (texts: string[], targetLanguage: string) => string[];
+let panel: ReturnType<typeof createPanelStub>
+let openFieldsDialog: Mock<(options: any) => Promise<any>>
+let pluginConfig: Partial<PluginConfig>
+let variablesResponses: VariablesResponse[]
+let translateTexts: (texts: string[], targetLanguage: string) => string[]
 
 const ENGLISH = {
-  code: "en",
-  name: "English",
+  code: 'en',
+  name: 'English',
   default: true,
-} as PanelLanguageInfo;
+} as PanelLanguageInfo
 const GERMAN = {
-  code: "de",
-  name: "Deutsch",
+  code: 'de',
+  name: 'Deutsch',
   default: false,
-} as PanelLanguageInfo;
+} as PanelLanguageInfo
 const FRENCH = {
-  code: "fr",
-  name: "Français",
+  code: 'fr',
+  name: 'Français',
   default: false,
-} as PanelLanguageInfo;
+} as PanelLanguageInfo
 
 const SOURCE_VARIABLES = {
-  "cart.title": "Shopping cart",
-  "cart.items": "{count} items in your cart",
-  "cart.count": ["No items", "One item", "{count} items"],
-  greeting: "Hello {{ name }}",
-  footer: "Imprint",
-};
+  'cart.title': 'Shopping cart',
+  'cart.items': '{count} items in your cart',
+  'cart.count': ['No items', 'One item', '{count} items'],
+  greeting: 'Hello {{ name }}',
+  footer: 'Imprint',
+}
 
 const TARGET_VARIABLES = {
-  "cart.title": "",
-  "cart.count": ["No items", "One item", "{count} items"],
-  greeting: "Hello {{ name }}",
-  footer: "Impressum",
-  legacy: "Alt",
-};
+  'cart.title': '',
+  'cart.count': ['No items', 'One item', '{count} items'],
+  greeting: 'Hello {{ name }}',
+  footer: 'Impressum',
+  legacy: 'Alt',
+}
 
-vi.mock("kirbyuse", async (importOriginal) => {
-  const { baseKirbyuseMock } = await import("../helpers/mock-kirbyuse");
-  const { createGlobalState, toIntlLocale } =
-    await importOriginal<typeof import("kirbyuse")>();
+vi.mock('kirbyuse', async (importOriginal) => {
+  const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
+  const { createGlobalState, toIntlLocale } = await importOriginal<typeof import('kirbyuse')>()
   return {
     ...baseKirbyuseMock(),
     createGlobalState,
     toIntlLocale,
     usePanel: () => panel,
     useDialog: () => ({ openFieldsDialog }),
-  };
-});
+  }
+})
 
-vi.mock("../../../src/panel/composables/plugin", () => ({
+vi.mock('../../../src/panel/composables/plugin', () => ({
   usePluginContext: async () => ({
     config: { DeepL: { apiKey: true }, fieldTypes: [], ...pluginConfig },
-    kirbyTagTypes: ["link"],
+    kirbyTagTypes: ['link'],
   }),
-}));
+}))
 
 function createPanelStub() {
   return {
@@ -73,27 +68,18 @@ function createPanelStub() {
     ),
     languages: [ENGLISH, GERMAN, FRENCH],
     language: ENGLISH,
-    translation: { code: "en" },
-    view: { path: "languages/de", isLoading: false, reload: vi.fn() },
+    translation: { code: 'en' },
+    view: { path: 'languages/de', isLoading: false, reload: vi.fn() },
     dialog: { open: vi.fn() },
     api: {
       get: vi.fn(async (_route: string) => {
         // The last response stands for every later read.
-        return variablesResponses.length > 1
-          ? variablesResponses.shift()
-          : variablesResponses[0];
+        return variablesResponses.length > 1 ? variablesResponses.shift() : variablesResponses[0]
       }),
-      post: vi.fn(
-        async (
-          _route: string,
-          payload: { texts: string[]; targetLanguage: string },
-        ) => ({
-          texts: translateTexts(payload.texts, payload.targetLanguage),
-        }),
-      ),
-      patch: vi.fn(
-        async (_path: string, _payload: Record<string, unknown>) => ({}),
-      ),
+      post: vi.fn(async (_route: string, payload: { texts: string[]; targetLanguage: string }) => ({
+        texts: translateTexts(payload.texts, payload.targetLanguage),
+      })),
+      patch: vi.fn(async (_path: string, _payload: Record<string, unknown>) => ({})),
     },
     notification: {
       open: vi.fn(),
@@ -102,7 +88,7 @@ function createPanelStub() {
       close: vi.fn(),
     },
     plugins: { thirdParty: {} },
-  };
+  }
 }
 
 function variables(
@@ -113,505 +99,462 @@ function variables(
   return {
     en: { variables: source, reservedKeys: [] },
     ...Object.fromEntries(
-      Object.entries(targets).map(([code, target]) => [
-        code,
-        { variables: target, reservedKeys },
-      ]),
+      Object.entries(targets).map(([code, target]) => [code, { variables: target, reservedKeys }]),
     ),
-  };
+  }
 }
 
 function sentTexts() {
-  return panel.api.post.mock.calls.flatMap(([, payload]) => payload.texts);
+  return panel.api.post.mock.calls.flatMap(([, payload]) => payload.texts)
 }
 
 function dropPlaceholders(text: string) {
-  return text.replace(/<c\d+\/>\s*/g, "");
+  return text.replace(/<c\d+\/>\s*/g, '')
 }
 
-function savedVariables(code = "de") {
-  const call = panel.api.patch.mock.calls.find(
-    ([path]) => path === `languages/${code}`,
-  );
-  return call?.[1].translations;
+function savedVariables(code = 'de') {
+  const call = panel.api.patch.mock.calls.find(([path]) => path === `languages/${code}`)
+  return call?.[1].translations
 }
 
 function lastNotification() {
-  return panel.notification.open.mock.calls.at(-1)![0];
+  return panel.notification.open.mock.calls.at(-1)![0]
 }
 
 /**
  * Imports a fresh composable per test: `vi.resetModules()` in `beforeEach`
  * clears the cached plugin context and the global `isTranslating` state.
  */
-async function translateLanguageVariables(
-  language = GERMAN,
-  options: TranslatorOptions = {},
-) {
-  const { useVariableTranslation } =
-    await import("../../../src/panel/composables/variables");
-  await useVariableTranslation(options).translateLanguageVariables(language);
+async function translateLanguageVariables(language = GERMAN, options: TranslatorOptions = {}) {
+  const { useVariableTranslation } = await import('../../../src/panel/composables/variables')
+  await useVariableTranslation(options).translateLanguageVariables(language)
 }
 
 async function batchTranslateLanguageVariables() {
-  const { useVariableTranslation } =
-    await import("../../../src/panel/composables/variables");
-  await useVariableTranslation().batchTranslateLanguageVariables();
+  const { useVariableTranslation } = await import('../../../src/panel/composables/variables')
+  await useVariableTranslation().batchTranslateLanguageVariables()
 }
 
-describe("useVariableTranslation", () => {
+describe('useVariableTranslation', () => {
   beforeEach(async () => {
-    vi.resetModules();
-    panel = createPanelStub();
-    const storage = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
+    vi.resetModules()
+    panel = createPanelStub()
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => storage.set(key, value),
-    });
-    openFieldsDialog = vi.fn(async () => ({}));
-    pluginConfig = {};
-    variablesResponses = [
-      variables(SOURCE_VARIABLES, { de: TARGET_VARIABLES, fr: {} }),
-    ];
-    translateTexts = (texts, targetLanguage) =>
-      texts.map((text) => `[${targetLanguage}]${text}`);
-  });
+    })
+    openFieldsDialog = vi.fn(async () => ({}))
+    pluginConfig = {}
+    variablesResponses = [variables(SOURCE_VARIABLES, { de: TARGET_VARIABLES, fr: {} })]
+    translateTexts = (texts, targetLanguage) => texts.map((text) => `[${targetLanguage}]${text}`)
+  })
 
   afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+    vi.unstubAllGlobals()
+  })
 
-  describe("translateLanguageVariables", () => {
-    it("translates the missing, blank, and identical variables and keeps the others", async () => {
-      await translateLanguageVariables();
+  describe('translateLanguageVariables', () => {
+    it('translates the missing, blank, and identical variables and keeps the others', async () => {
+      await translateLanguageVariables()
 
       expect(savedVariables()).toEqual({
-        "cart.title": "[de]Shopping cart",
-        "cart.items": "[de]{count} items in your cart",
-        "cart.count": ["[de]No items", "[de]One item", "[de]{count} items"],
-        greeting: "[de]Hello {{ name }}",
-        footer: "Impressum",
-        legacy: "Alt",
-      });
+        'cart.title': '[de]Shopping cart',
+        'cart.items': '[de]{count} items in your cart',
+        'cart.count': ['[de]No items', '[de]One item', '[de]{count} items'],
+        greeting: '[de]Hello {{ name }}',
+        footer: 'Impressum',
+        legacy: 'Alt',
+      })
       expect(panel.notification.success).toHaveBeenCalledWith(
-        "johannschopplich.content-translator.notification.variablesTranslated",
-      );
-    });
+        'johannschopplich.content-translator.notification.variablesTranslated',
+      )
+    })
 
-    it("translates from the default language", async () => {
-      panel.languages = [FRENCH, ENGLISH, GERMAN];
-      panel.language = FRENCH;
+    it('translates from the default language', async () => {
+      panel.languages = [FRENCH, ENGLISH, GERMAN]
+      panel.language = FRENCH
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
       expect(panel.api.post.mock.calls[0]![1]).toMatchObject({
-        sourceLanguage: "en",
-        targetLanguage: "de",
-      });
-    });
+        sourceLanguage: 'en',
+        targetLanguage: 'de',
+      })
+    })
 
-    it("opens the dialog with the count of pending variables and the language names", async () => {
-      await translateLanguageVariables();
+    it('opens the dialog with the count of pending variables and the language names', async () => {
+      await translateLanguageVariables()
 
       expect(openFieldsDialog.mock.calls[0]![0].fields.help.text).toBe(
         'johannschopplich.content-translator.dialog.variablesHelp {"count":4,"total":5,"source":"English","target":"Deutsch"}',
-      );
-    });
+      )
+    })
 
-    it("names a single pending variable in the singular", async () => {
-      panel.t.mockImplementation(
-        (key: string, data: Record<string, unknown> = {}) =>
-          key.endsWith("dialog.variablesHelp")
-            ? `{count} of {total} variable is missing | {count} of {total} variables are missing`.replace(
-                /\{(\w+)\}/g,
-                (_, name) => String(data[name]),
-              )
-            : key,
-      );
+    it('names a single pending variable in the singular', async () => {
+      panel.t.mockImplementation((key: string, data: Record<string, unknown> = {}) =>
+        key.endsWith('dialog.variablesHelp')
+          ? `{count} of {total} variable is missing | {count} of {total} variables are missing`.replace(
+              /\{(\w+)\}/g,
+              (_, name) => String(data[name]),
+            )
+          : key,
+      )
       variablesResponses = [
         variables(
-          { "cart.title": "Shopping cart", footer: "Imprint" },
-          { de: { footer: "Impressum" } },
+          { 'cart.title': 'Shopping cart', footer: 'Imprint' },
+          { de: { footer: 'Impressum' } },
         ),
-      ];
+      ]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(openFieldsDialog.mock.calls[0]![0].fields.help.text).toBe(
-        "1 of 2 variable is missing",
-      );
-    });
+      expect(openFieldsDialog.mock.calls[0]![0].fields.help.text).toBe('1 of 2 variable is missing')
+    })
 
-    it("translates the KirbyTag attributes of options.kirbyTags", async () => {
+    it('translates the KirbyTag attributes of options.kirbyTags', async () => {
       variablesResponses = [
-        variables(
-          { terms: "Accept the (link: /terms text: terms)" },
-          { de: {} },
-        ),
-      ];
+        variables({ terms: 'Accept the (link: /terms text: terms)' }, { de: {} }),
+      ]
 
       await translateLanguageVariables(GERMAN, {
-        kirbyTags: { link: ["text"] },
-      });
+        kirbyTags: { link: ['text'] },
+      })
 
-      expect(sentTexts()).toEqual(["Accept the <c0/>", "terms"]);
-    });
+      expect(sentTexts()).toEqual(['Accept the <c0/>', 'terms'])
+    })
 
-    it("leaves out a key Kirby refuses to save in the target language", async () => {
-      variablesResponses = [
-        variables({ menu: "Menu", footer: "Imprint" }, { de: {} }, ["menu"]),
-      ];
+    it('leaves out a key Kirby refuses to save in the target language', async () => {
+      variablesResponses = [variables({ menu: 'Menu', footer: 'Imprint' }, { de: {} }, ['menu'])]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(sentTexts()).toEqual(["Imprint"]);
-    });
+      expect(sentTexts()).toEqual(['Imprint'])
+    })
 
-    it("names the variables that were not translated", async () => {
-      translateTexts = (texts) =>
-        texts.map((text) => `[de]${dropPlaceholders(text)}`);
+    it('names the variables that were not translated', async () => {
+      translateTexts = (texts) => texts.map((text) => `[de]${dropPlaceholders(text)}`)
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.variablesPartiallyTranslated {"untranslated":3,"total":4,"fields":"cart.items, cart.count, greeting"}',
-      );
-    });
+      )
+    })
 
-    it("names a key holding the plural separator in full", async () => {
+    it('names a key holding the plural separator in full', async () => {
       variablesResponses = [
-        variables(
-          { "cart | items": "{count} items", "cart.title": "Shopping cart" },
-          { de: {} },
-        ),
-      ];
-      translateTexts = (texts) =>
-        texts.map((text) => `[de]${dropPlaceholders(text)}`);
+        variables({ 'cart | items': '{count} items', 'cart.title': 'Shopping cart' }, { de: {} }),
+      ]
+      translateTexts = (texts) => texts.map((text) => `[de]${dropPlaceholders(text)}`)
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(lastNotification().message).toContain('"fields":"cart | items"');
-    });
+      expect(lastNotification().message).toContain('"fields":"cart | items"')
+    })
 
-    it("saves nothing when no variable could be translated", async () => {
-      variablesResponses = [
-        variables({ "cart.items": "{count} items in your cart" }, { de: {} }),
-      ];
-      translateTexts = (texts) => texts.map(() => "[de]");
+    it('saves nothing when no variable could be translated', async () => {
+      variablesResponses = [variables({ 'cart.items': '{count} items in your cart' }, { de: {} })]
+      translateTexts = (texts) => texts.map(() => '[de]')
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(panel.api.patch).not.toHaveBeenCalled();
+      expect(panel.api.patch).not.toHaveBeenCalled()
       expect(lastNotification()).toMatchObject({
         message:
           'johannschopplich.content-translator.notification.variablesNoneTranslated {"total":1}',
-        theme: "negative",
-      });
-    });
+        theme: 'negative',
+      })
+    })
 
-    it("merges onto the variables saved while the provider translates and keeps a pending variable another editor saved", async () => {
-      const source = { "cart.title": "Shopping cart", footer: "Imprint" };
+    it('merges onto the variables saved while the provider translates and keeps a pending variable another editor saved', async () => {
+      const source = { 'cart.title': 'Shopping cart', footer: 'Imprint' }
       variablesResponses = [
         variables(source, { de: {} }),
-        variables(source, { de: { legal: "AGB", "cart.title": "Warenkorb" } }),
-      ];
+        variables(source, { de: { legal: 'AGB', 'cart.title': 'Warenkorb' } }),
+      ]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
       expect(savedVariables()).toEqual({
-        legal: "AGB",
-        "cart.title": "Warenkorb",
-        footer: "[de]Imprint",
-      });
+        legal: 'AGB',
+        'cart.title': 'Warenkorb',
+        footer: '[de]Imprint',
+      })
       expect(panel.notification.success).toHaveBeenCalledWith(
-        "johannschopplich.content-translator.notification.variablesTranslated",
-      );
-    });
+        'johannschopplich.content-translator.notification.variablesTranslated',
+      )
+    })
 
-    it("saves a pending variable another editor deleted meanwhile", async () => {
-      const source = { "cart.title": "Shopping cart" };
+    it('saves a pending variable another editor deleted meanwhile', async () => {
+      const source = { 'cart.title': 'Shopping cart' }
       variablesResponses = [
-        variables(source, { de: { "cart.title": "" } }),
+        variables(source, { de: { 'cart.title': '' } }),
         variables(source, { de: {} }),
-      ];
+      ]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(savedVariables()).toEqual({ "cart.title": "[de]Shopping cart" });
-    });
+      expect(savedVariables()).toEqual({ 'cart.title': '[de]Shopping cart' })
+    })
 
-    it("saves nothing and tells that every variable has its own translation when another editor saved them meanwhile", async () => {
-      const source = { "cart.title": "Shopping cart" };
+    it('saves nothing and tells that every variable has its own translation when another editor saved them meanwhile', async () => {
+      const source = { 'cart.title': 'Shopping cart' }
       variablesResponses = [
         variables(source, { de: {} }),
-        variables(source, { de: { "cart.title": "Warenkorb" } }),
-      ];
+        variables(source, { de: { 'cart.title': 'Warenkorb' } }),
+      ]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(sentTexts()).toEqual(["Shopping cart"]);
-      expect(panel.api.patch).not.toHaveBeenCalled();
-      expect(panel.notification.success).not.toHaveBeenCalled();
+      expect(sentTexts()).toEqual(['Shopping cart'])
+      expect(panel.api.patch).not.toHaveBeenCalled()
+      expect(panel.notification.success).not.toHaveBeenCalled()
       expect(lastNotification()).toMatchObject({
         message:
           'johannschopplich.content-translator.notification.variablesAllTranslated {"target":"Deutsch"}',
-        theme: "info",
-      });
-    });
+        theme: 'info',
+      })
+    })
 
-    it("reloads the view of the language it saved", async () => {
-      await translateLanguageVariables();
+    it('reloads the view of the language it saved', async () => {
+      await translateLanguageVariables()
 
-      expect(panel.view.reload).toHaveBeenCalled();
-    });
+      expect(panel.view.reload).toHaveBeenCalled()
+    })
 
-    it("leaves a view the editor opened during the run as it is", async () => {
+    it('leaves a view the editor opened during the run as it is', async () => {
       translateTexts = (texts) => {
-        panel.view.path = "languages/fr";
-        return texts.map((text) => `[de]${text}`);
-      };
+        panel.view.path = 'languages/fr'
+        return texts.map((text) => `[de]${text}`)
+      }
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(panel.view.reload).not.toHaveBeenCalled();
-      expect(panel.view.isLoading).toBe(false);
-    });
+      expect(panel.view.reload).not.toHaveBeenCalled()
+      expect(panel.view.isLoading).toBe(false)
+    })
 
-    it("keeps the view loading while it translates", async () => {
-      let isLoadingDuringRun: boolean | undefined;
+    it('keeps the view loading while it translates', async () => {
+      let isLoadingDuringRun: boolean | undefined
       translateTexts = (texts) => {
-        isLoadingDuringRun = panel.view.isLoading;
-        return texts.map((text) => `[de]${text}`);
-      };
+        isLoadingDuringRun = panel.view.isLoading
+        return texts.map((text) => `[de]${text}`)
+      }
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(isLoadingDuringRun).toBe(true);
-    });
+      expect(isLoadingDuringRun).toBe(true)
+    })
 
-    it("translates nothing while the view is loading", async () => {
-      panel.view.isLoading = true;
+    it('translates nothing while the view is loading', async () => {
+      panel.view.isLoading = true
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(openFieldsDialog).not.toHaveBeenCalled();
-      expect(panel.api.post).not.toHaveBeenCalled();
-    });
+      expect(openFieldsDialog).not.toHaveBeenCalled()
+      expect(panel.api.post).not.toHaveBeenCalled()
+    })
 
-    it("shows error.language.notFound for a language another tab deleted", async () => {
-      variablesResponses = [variables(SOURCE_VARIABLES, {})];
+    it('shows error.language.notFound for a language another tab deleted', async () => {
+      variablesResponses = [variables(SOURCE_VARIABLES, {})]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(panel.notification.error).toHaveBeenCalledWith(
-        "error.language.notFound",
-      );
-    });
+      expect(panel.notification.error).toHaveBeenCalledWith('error.language.notFound')
+    })
 
-    it("tells that every variable has its own translation instead of opening the dialog", async () => {
+    it('tells that every variable has its own translation instead of opening the dialog', async () => {
       variablesResponses = [
         variables(SOURCE_VARIABLES, {
           de: {
-            footer: "Impressum",
-            "cart.title": "Warenkorb",
-            "cart.items": "{count} Artikel",
-            "cart.count": ["Keine"],
-            greeting: "Hallo {{ name }}",
+            footer: 'Impressum',
+            'cart.title': 'Warenkorb',
+            'cart.items': '{count} Artikel',
+            'cart.count': ['Keine'],
+            greeting: 'Hallo {{ name }}',
           },
         }),
-      ];
+      ]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(openFieldsDialog).not.toHaveBeenCalled();
-      expect(panel.api.post).not.toHaveBeenCalled();
+      expect(openFieldsDialog).not.toHaveBeenCalled()
+      expect(panel.api.post).not.toHaveBeenCalled()
       expect(lastNotification()).toMatchObject({
         message:
           'johannschopplich.content-translator.notification.variablesAllTranslated {"target":"Deutsch"}',
-        theme: "info",
-      });
-    });
+        theme: 'info',
+      })
+    })
 
-    it("tells that the default language has no variables to translate", async () => {
-      variablesResponses = [
-        variables({ "support.url": "https://example.com/support" }, { de: {} }),
-      ];
+    it('tells that the default language has no variables to translate', async () => {
+      variablesResponses = [variables({ 'support.url': 'https://example.com/support' }, { de: {} })]
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(openFieldsDialog).not.toHaveBeenCalled();
+      expect(openFieldsDialog).not.toHaveBeenCalled()
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.variablesNothingToTranslate {"source":"English"}',
-      );
-    });
+      )
+    })
 
-    it("translates nothing after a cancelled dialog", async () => {
-      openFieldsDialog = vi.fn(async () => undefined);
+    it('translates nothing after a cancelled dialog', async () => {
+      openFieldsDialog = vi.fn(async () => undefined)
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
-      expect(panel.api.post).not.toHaveBeenCalled();
-      expect(panel.api.patch).not.toHaveBeenCalled();
-    });
+      expect(panel.api.post).not.toHaveBeenCalled()
+      expect(panel.api.patch).not.toHaveBeenCalled()
+    })
 
-    it("shows the error of a refused save", async () => {
-      panel.api.patch.mockRejectedValue(
-        new Error("You are not allowed to update the language"),
-      );
+    it('shows the error of a refused save', async () => {
+      panel.api.patch.mockRejectedValue(new Error('You are not allowed to update the language'))
 
-      await translateLanguageVariables();
+      await translateLanguageVariables()
 
       expect(panel.notification.error).toHaveBeenCalledWith(
-        "You are not allowed to update the language",
-      );
-      expect(panel.view.isLoading).toBe(false);
-    });
-  });
+        'You are not allowed to update the language',
+      )
+      expect(panel.view.isLoading).toBe(false)
+    })
+  })
 
-  describe("batchTranslateLanguageVariables", () => {
+  describe('batchTranslateLanguageVariables', () => {
     beforeEach(() => {
-      panel.view.path = "languages/en";
-      openFieldsDialog = vi.fn(async () => ({ languages: ["de", "fr"] }));
-    });
+      panel.view.path = 'languages/en'
+      openFieldsDialog = vi.fn(async () => ({ languages: ['de', 'fr'] }))
+    })
 
-    it("opens the batch dialog with the variablesBatchHelp and the name of the default language", async () => {
-      await batchTranslateLanguageVariables();
+    it('opens the batch dialog with the variablesBatchHelp and the name of the default language', async () => {
+      await batchTranslateLanguageVariables()
 
       expect(openFieldsDialog.mock.calls[0]![0].fields.languages.help).toBe(
         'johannschopplich.content-translator.dialog.variablesBatchHelp {"language":"English"}',
-      );
-    });
+      )
+    })
 
-    it("translates the variables into every selected language", async () => {
-      await batchTranslateLanguageVariables();
+    it('translates the variables into every selected language', async () => {
+      await batchTranslateLanguageVariables()
 
-      expect(savedVariables("de")).toMatchObject({
-        "cart.title": "[de]Shopping cart",
-        footer: "Impressum",
-      });
-      expect(savedVariables("fr")).toMatchObject({
-        "cart.title": "[fr]Shopping cart",
-        footer: "[fr]Imprint",
-      });
+      expect(savedVariables('de')).toMatchObject({
+        'cart.title': '[de]Shopping cart',
+        footer: 'Impressum',
+      })
+      expect(savedVariables('fr')).toMatchObject({
+        'cart.title': '[fr]Shopping cart',
+        footer: '[fr]Imprint',
+      })
       expect(panel.notification.success).toHaveBeenCalledWith(
-        "johannschopplich.content-translator.notification.variablesBatchTranslated",
-      );
-    });
+        'johannschopplich.content-translator.notification.variablesBatchTranslated',
+      )
+    })
 
-    it("reports a failed language and the variables a saved language kept untranslated", async () => {
+    it('reports a failed language and the variables a saved language kept untranslated', async () => {
       translateTexts = (texts, targetLanguage) => {
-        if (targetLanguage === "fr") throw new Error("DeepL is unavailable");
+        if (targetLanguage === 'fr') throw new Error('DeepL is unavailable')
         return texts.map((text) =>
-          text.includes("in your cart")
-            ? `[de]${dropPlaceholders(text)}`
-            : `[de]${text}`,
-        );
-      };
+          text.includes('in your cart') ? `[de]${dropPlaceholders(text)}` : `[de]${text}`,
+        )
+      }
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
-      expect(savedVariables("de")).toBeDefined();
-      expect(savedVariables("fr")).toBeUndefined();
+      expect(savedVariables('de')).toBeDefined()
+      expect(savedVariables('fr')).toBeUndefined()
       expect(panel.dialog.open.mock.calls[0]![0].props).toEqual({
-        message:
-          'johannschopplich.content-translator.batchReport.message {"saved":1,"total":2}',
+        message: 'johannschopplich.content-translator.batchReport.message {"saved":1,"total":2}',
         details: [
           {
-            label: "Deutsch",
+            label: 'Deutsch',
             message: [
               'johannschopplich.content-translator.batchReport.variableNotTranslated {"field":"cart.items","reason":"johannschopplich.content-translator.rejection.variablePlaceholderMismatch"}',
             ],
           },
           {
-            label: "Français",
+            label: 'Français',
             message: [
               'johannschopplich.content-translator.batchReport.failed {"message":"DeepL is unavailable"}',
             ],
           },
         ],
-      });
-    });
+      })
+    })
 
-    it("reports a language another tab deleted and saves the others", async () => {
-      variablesResponses = [
-        variables(SOURCE_VARIABLES, { de: TARGET_VARIABLES }),
-      ];
+    it('reports a language another tab deleted and saves the others', async () => {
+      variablesResponses = [variables(SOURCE_VARIABLES, { de: TARGET_VARIABLES })]
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
-      expect(savedVariables("de")).toBeDefined();
+      expect(savedVariables('de')).toBeDefined()
       expect(panel.dialog.open.mock.calls[0]![0].props.details).toEqual([
         {
-          label: "Français",
+          label: 'Français',
           message: [
             'johannschopplich.content-translator.batchReport.failed {"message":"error.language.notFound"}',
           ],
         },
-      ]);
-    });
+      ])
+    })
 
-    it("ends the loading state of the view after the run", async () => {
-      let isLoadingDuringRun: boolean | undefined;
+    it('ends the loading state of the view after the run', async () => {
+      let isLoadingDuringRun: boolean | undefined
       translateTexts = (texts, targetLanguage) => {
-        isLoadingDuringRun = panel.view.isLoading;
-        return texts.map((text) => `[${targetLanguage}]${text}`);
-      };
+        isLoadingDuringRun = panel.view.isLoading
+        return texts.map((text) => `[${targetLanguage}]${text}`)
+      }
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
-      expect(isLoadingDuringRun).toBe(true);
-      expect(panel.view.isLoading).toBe(false);
-    });
+      expect(isLoadingDuringRun).toBe(true)
+      expect(panel.view.isLoading).toBe(false)
+    })
 
-    it("translates nothing while the view is loading", async () => {
-      panel.view.isLoading = true;
+    it('translates nothing while the view is loading', async () => {
+      panel.view.isLoading = true
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
-      expect(openFieldsDialog).not.toHaveBeenCalled();
-      expect(panel.api.post).not.toHaveBeenCalled();
-    });
+      expect(openFieldsDialog).not.toHaveBeenCalled()
+      expect(panel.api.post).not.toHaveBeenCalled()
+    })
 
-    it("ends the loading state of the view after a failed read", async () => {
-      panel.api.get.mockRejectedValue(new Error("The server is unreachable"));
+    it('ends the loading state of the view after a failed read', async () => {
+      panel.api.get.mockRejectedValue(new Error('The server is unreachable'))
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
-      expect(panel.notification.error).toHaveBeenCalledWith(
-        "The server is unreachable",
-      );
-      expect(panel.view.isLoading).toBe(false);
-    });
+      expect(panel.notification.error).toHaveBeenCalledWith('The server is unreachable')
+      expect(panel.view.isLoading).toBe(false)
+    })
 
-    it("lists the selected languages in sr@latin (not a BCP 47 tag) when every variable has its own translation", async () => {
-      panel.translation.code = "sr@latin";
+    it('lists the selected languages in sr@latin (not a BCP 47 tag) when every variable has its own translation', async () => {
+      panel.translation.code = 'sr@latin'
       variablesResponses = [
         variables(
-          { footer: "Imprint" },
-          { de: { footer: "Impressum" }, fr: { footer: "Mentions légales" } },
+          { footer: 'Imprint' },
+          { de: { footer: 'Impressum' }, fr: { footer: 'Mentions légales' } },
         ),
-      ];
+      ]
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.variablesAllTranslated {"target":"Deutsch i Français"}',
-      );
-    });
+      )
+    })
 
-    it("names the variables a language kept untranslated", async () => {
+    it('names the variables a language kept untranslated', async () => {
       translateTexts = (texts, targetLanguage) =>
         texts.map((text) =>
-          targetLanguage === "fr"
-            ? `[fr]${dropPlaceholders(text)}`
-            : `[de]${text}`,
-        );
+          targetLanguage === 'fr' ? `[fr]${dropPlaceholders(text)}` : `[de]${text}`,
+        )
 
-      await batchTranslateLanguageVariables();
+      await batchTranslateLanguageVariables()
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.variablesBatchPartiallyTranslated {"languages":"Français (cart.items, cart.count, greeting)"}',
-      );
-    });
-  });
-});
+      )
+    })
+  })
+})

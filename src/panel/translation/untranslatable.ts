@@ -1,4 +1,4 @@
-import { PLACEHOLDER_PATTERN } from "./kirby-text";
+import { PLACEHOLDER_PATTERN } from './kirby-text'
 
 /**
  * Matches text a translation provider would only corrupt: it either holds no
@@ -6,18 +6,18 @@ import { PLACEHOLDER_PATTERN } from "./kirby-text";
  * localize into something broken.
  */
 export function isUntranslatable(text: string): boolean {
-  const trimmedText = text.trim();
-  if (!trimmedText) return true;
+  const trimmedText = text.trim()
+  if (!trimmedText) return true
 
-  if (isNumeric(trimmedText)) return true;
+  if (isNumeric(trimmedText)) return true
 
-  if (/^https?:\/\/\S+$/i.test(trimmedText)) return true;
+  if (/^https?:\/\/\S+$/i.test(trimmedText)) return true
 
   // A textarea holding nothing but KirbyTags splits into prose that is only
   // KirbyTag placeholders – there is no language in it to translate.
-  if (!trimmedText.replace(PLACEHOLDER_PATTERN, "").trim()) return true;
+  if (!trimmedText.replace(PLACEHOLDER_PATTERN, '').trim()) return true
 
-  return false;
+  return false
 }
 
 /**
@@ -25,5 +25,5 @@ export function isUntranslatable(text: string): boolean {
  * numeric: signed, bare-decimal, trailing-dot, and scientific notation.
  */
 export function isNumeric(text: string): boolean {
-  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text.trim());
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text.trim())
 }

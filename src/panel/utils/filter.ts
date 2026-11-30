@@ -4,8 +4,8 @@ import type {
   KirbyFieldProps,
   KirbyLayout,
   KirbyLayoutFieldProps,
-} from "kirby-types";
-import { flattenTabFields } from "./fields";
+} from 'kirby-types'
+import { flattenTabFields } from './fields'
 
 /** Tells whether the configuration admits a top-level field to import and translation. */
 export function isEligibleField(
@@ -16,9 +16,9 @@ export function isEligibleField(
     includeFields = [],
     excludeFields = [],
   }: {
-    fieldTypes: readonly string[] | string[];
-    includeFields?: string[];
-    excludeFields?: string[];
+    fieldTypes: readonly string[] | string[]
+    includeFields?: string[]
+    excludeFields?: string[]
   },
 ) {
   return (
@@ -26,7 +26,7 @@ export function isEligibleField(
     fieldTypes.includes(field.type) &&
     (includeFields.length === 0 || includeFields.includes(name)) &&
     !excludeFields.includes(name)
-  );
+  )
 }
 
 /**
@@ -41,72 +41,69 @@ export function filterEligibleContent(
     includeFields = [],
     excludeFields = [],
   }: {
-    fields: Record<string, KirbyFieldProps>;
-    fieldTypes: readonly string[] | string[];
-    includeFields?: string[];
-    excludeFields?: string[];
+    fields: Record<string, KirbyFieldProps>
+    fieldTypes: readonly string[] | string[]
+    includeFields?: string[]
+    excludeFields?: string[]
   },
 ) {
-  const eligibleContent: Record<string, unknown> = {};
+  const eligibleContent: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(obj)) {
-    const field = fields[key];
+    const field = fields[key]
 
-    if (
-      !field ||
-      !isEligibleField(key, field, { fieldTypes, includeFields, excludeFields })
-    ) {
-      continue;
+    if (!field || !isEligibleField(key, field, { fieldTypes, includeFields, excludeFields })) {
+      continue
     }
 
-    if (field.type === "blocks" && Array.isArray(value)) {
+    if (field.type === 'blocks' && Array.isArray(value)) {
       eligibleContent[key] = filterBlocksContent(
         value as KirbyBlock[],
         (field as KirbyBlocksFieldProps).fieldsets,
-      );
-      continue;
+      )
+      continue
     }
 
-    if (field.type === "layout" && Array.isArray(value)) {
+    if (field.type === 'layout' && Array.isArray(value)) {
       eligibleContent[key] = filterLayoutContent(
         value as KirbyLayout[],
         (field as KirbyLayoutFieldProps).fieldsets,
-      );
-      continue;
+      )
+      continue
     }
 
-    eligibleContent[key] = value;
+    eligibleContent[key] = value
   }
 
-  return eligibleContent;
+  return eligibleContent
 }
 
 function filterBlocksContent(
   blocks: KirbyBlock[],
-  fieldsets: KirbyBlocksFieldProps["fieldsets"],
+  fieldsets: KirbyBlocksFieldProps['fieldsets'],
 ): KirbyBlock[] {
   return blocks.map((block) => {
-    if (!fieldsets[block.type]) return block;
+    if (!fieldsets[block.type]) return block
 
-    const blockFields = flattenTabFields(fieldsets, block);
-    const filteredContent: Record<string, unknown> = {};
+    const blockFields = flattenTabFields(fieldsets, block)
+    const filteredContent: Record<string, unknown> = {}
 
     for (const [key, value] of Object.entries(block.content || {})) {
-      const field = blockFields[key];
-      if (!field || field.translate === false) continue;
-      filteredContent[key] = value;
+      const field = blockFields[key]
+      if (!field || field.translate === false) continue
+      filteredContent[key] = value
     }
 
     return {
       ...block,
       content: filteredContent,
-    };
-  });
+    }
+  })
 }
 
 function filterLayoutContent(
   layouts: KirbyLayout[],
-  fieldsets: KirbyLayoutFieldProps["fieldsets"],
+  fieldsets: KirbyLayoutFieldProps['fieldsets'],
 ): KirbyLayout[] {
   return layouts.map((layout) => ({
     ...layout,
@@ -114,5 +111,5 @@ function filterLayoutContent(
       ...column,
       blocks: filterBlocksContent(column.blocks, fieldsets),
     })),
-  }));
+  }))
 }

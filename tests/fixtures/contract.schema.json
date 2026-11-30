@@ -3,11 +3,7 @@
   "title": "TS/PHP translation pipeline contract",
   "description": "Examples both pipelines must agree on: the untranslatable-text predicate, the rejection reasons, and the translate-units route's response. Asserted by contract.test.ts and the PHP tests using ContractFixture, so a one-sided edit fails fast.",
   "type": "object",
-  "required": [
-    "untranslatableCases",
-    "rejectionCases",
-    "translateUnitsRouteCase"
-  ],
+  "required": ["untranslatableCases", "rejectionCases", "translateUnitsRouteCase"],
   "additionalProperties": false,
   "properties": {
     "$schema": {

@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from 'vitest'
 
 export function baseKirbyuseMock() {
   return {
@@ -8,5 +8,5 @@ export function baseKirbyuseMock() {
       error: vi.fn(),
       debug: vi.fn(),
     }),
-  };
+  }
 }

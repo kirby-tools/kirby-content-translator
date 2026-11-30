@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import { licenseProps } from "@kirby-tools/licensing";
-import { LicensingButtonGroup } from "@kirby-tools/licensing/components";
-import { usePanel } from "kirbyuse";
+import type { PropType } from 'vue'
+import { licenseProps } from '@kirby-tools/licensing'
+import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
+import { usePanel } from 'kirbyuse'
 import {
   disabled as disabledProp,
   help as helpProp,
   id as idProp,
   name as nameProp,
-} from "kirbyuse/props";
-import { computed } from "vue";
-import { usePluginContext } from "../composables/plugin";
-import { useTranslationState } from "../composables/translation";
-import { useContentTranslatorActions } from "../composables/translator-actions";
-import ActionButtons from "./Ui/ActionButtons.vue";
-import FieldBody from "./Ui/FieldBody.vue";
+} from 'kirbyuse/props'
+import { computed } from 'vue'
+import { usePluginContext } from '../composables/plugin'
+import { useTranslationState } from '../composables/translation'
+import { useContentTranslatorActions } from '../composables/translator-actions'
+import ActionButtons from './Ui/ActionButtons.vue'
+import FieldBody from './Ui/FieldBody.vue'
 
 const props = defineProps({
   ...disabledProp,
@@ -49,11 +49,11 @@ const props = defineProps({
   cascade: [String, Array] as PropType<string | string[]>,
   systemPrompt: String,
   ...licenseProps,
-});
+})
 
-const panel = usePanel();
-const hasLicenseButtons = !__PLAYGROUND__;
-const { isTranslating } = useTranslationState();
+const panel = usePanel()
+const hasLicenseButtons = !__PLAYGROUND__
+const { isTranslating } = useTranslationState()
 const {
   initialize,
   isInitialized,
@@ -62,33 +62,27 @@ const {
   hasAnyStrategy,
   missingStrategyMessage,
   run,
-} = useContentTranslatorActions(props);
+} = useContentTranslatorActions(props)
 
 const info = computed(() =>
   hasDefaultLanguageInfo.value
-    ? panel.t("johannschopplich.content-translator.help.defaultLanguageInfo")
+    ? panel.t('johannschopplich.content-translator.help.defaultLanguageInfo')
     : undefined,
-);
+)
 
 if (panel.multilang) {
-  (async () => {
+  ;(async () => {
     try {
-      await initialize(await usePluginContext());
+      await initialize(await usePluginContext())
     } catch (error) {
-      panel.error(error as Error);
+      panel.error(error as Error)
     }
-  })();
+  })()
 }
 </script>
 
 <template>
-  <FieldBody
-    :id="id"
-    :disabled="disabled"
-    :help="help"
-    :label="label"
-    :name="name"
-  >
+  <FieldBody :id="id" :disabled="disabled" :help="help" :label="label" :name="name">
     <template v-if="hasLicenseButtons" #options>
       <LicensingButtonGroup
         :dialog="licenseDialog"
@@ -104,12 +98,7 @@ if (panel.multilang) {
       <k-box v-if="!hasAnyStrategy" theme="empty">
         <k-text>{{ missingStrategyMessage }}</k-text>
       </k-box>
-      <ActionButtons
-        :actions="actions"
-        :is-translating="isTranslating"
-        :info="info"
-        @run="run"
-      />
+      <ActionButtons :actions="actions" :is-translating="isTranslating" :info="info" @run="run" />
     </div>
   </FieldBody>
 </template>

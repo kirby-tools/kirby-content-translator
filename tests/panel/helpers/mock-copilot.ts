@@ -9,7 +9,7 @@ export function copilotWith({
   return {
     apiVersion,
     resolvePluginContext: async () => ({
-      config: { provider: "openai", providers: { openai: { hasApiKey } } },
+      config: { provider: 'openai', providers: { openai: { hasApiKey } } },
     }),
-  };
+  }
 }

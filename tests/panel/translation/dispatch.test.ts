@@ -1,163 +1,159 @@
-import { describe, expect, it, vi } from "vitest";
-import { translateUnits } from "../../../src/panel/translation/dispatch";
+import { describe, expect, it, vi } from 'vitest'
+import { translateUnits } from '../../../src/panel/translation/dispatch'
 
-const GERMAN = { code: "de", name: "Deutsch" };
+const GERMAN = { code: 'de', name: 'Deutsch' }
 
-describe("translateUnits", () => {
-  it("keeps source text for units a short strategy response leaves unanswered", async () => {
+describe('translateUnits', () => {
+  it('keeps source text for units a short strategy response leaves unanswered', async () => {
     const { texts } = await translateUnits(
-      [{ text: "Hello" }, { text: "World" }],
-      { execute: async () => ["Hallo"] },
+      [{ text: 'Hello' }, { text: 'World' }],
+      { execute: async () => ['Hallo'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["Hallo", "World"]);
-  });
+    expect(texts).toEqual(['Hallo', 'World'])
+  })
 
-  it("keeps source text when a strategy returns a non-string slot", async () => {
+  it('keeps source text when a strategy returns a non-string slot', async () => {
     const { texts } = await translateUnits(
-      [{ text: "Hello" }, { text: "World" }],
-      { execute: async () => [123, "Welt"] as unknown as string[] },
+      [{ text: 'Hello' }, { text: 'World' }],
+      { execute: async () => [123, 'Welt'] as unknown as string[] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["Hello", "Welt"]);
-  });
+    expect(texts).toEqual(['Hello', 'Welt'])
+  })
 
-  it("returns the reason a strategy supplies for a rejected unit", async () => {
+  it('returns the reason a strategy supplies for a rejected unit', async () => {
     const { rejections } = await translateUnits(
-      [{ text: "Hello", fieldKey: "intro" }],
-      { execute: async () => [{ reason: "provider timed out" }] },
+      [{ text: 'Hello', fieldKey: 'intro' }],
+      { execute: async () => [{ reason: 'provider timed out' }] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(rejections).toEqual([
-      { fieldKey: "intro", reason: "provider timed out" },
-    ]);
-  });
+    expect(rejections).toEqual([{ fieldKey: 'intro', reason: 'provider timed out' }])
+  })
 
-  it("rejects an unanswered slot as a missing translation", async () => {
+  it('rejects an unanswered slot as a missing translation', async () => {
     const { rejections } = await translateUnits(
-      [{ text: "Hello", fieldKey: "intro" }],
+      [{ text: 'Hello', fieldKey: 'intro' }],
       { execute: async () => [] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(rejections).toEqual([
-      { fieldKey: "intro", reason: "missing translation" },
-    ]);
-  });
+    expect(rejections).toEqual([{ fieldKey: 'intro', reason: 'missing translation' }])
+  })
 
-  it("keeps source text when a strategy returns only whitespace", async () => {
+  it('keeps source text when a strategy returns only whitespace', async () => {
     const { texts } = await translateUnits(
-      [{ text: "Hello" }, { text: "World" }],
+      [{ text: 'Hello' }, { text: 'World' }],
       // A no-break space: `isUntranslatable` would drop this as a source.
-      { execute: async () => ["\u00A0 ", "Welt"] },
+      { execute: async () => ['\u00A0 ', 'Welt'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["Hello", "Welt"]);
-  });
+    expect(texts).toEqual(['Hello', 'Welt'])
+  })
 
-  it("counts nothing as translatable when every unit is untranslatable", async () => {
-    const execute = vi.fn();
+  it('counts nothing as translatable when every unit is untranslatable', async () => {
+    const execute = vi.fn()
 
     const result = await translateUnits(
-      [{ text: "2024" }],
+      [{ text: '2024' }],
       { execute },
       {
         targetLanguage: GERMAN,
       },
-    );
+    )
 
-    expect(execute).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled()
     expect(result).toEqual({
-      texts: ["2024"],
+      texts: ['2024'],
       translatableCount: 0,
       translatedCount: 0,
       rejections: [],
-    });
-  });
+    })
+  })
 
-  it("keeps source text when a translation repeats one KirbyTag placeholder for another", async () => {
+  it('keeps source text when a translation repeats one KirbyTag placeholder for another', async () => {
     const { texts, translatedCount } = await translateUnits(
-      [{ text: "Read <c0/> and <c1/>", fieldKey: "intro" }],
-      { execute: async () => ["Lies <c0/> und <c0/>"] },
+      [{ text: 'Read <c0/> and <c1/>', fieldKey: 'intro' }],
+      { execute: async () => ['Lies <c0/> und <c0/>'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["Read <c0/> and <c1/>"]);
-    expect(translatedCount).toBe(0);
-  });
+    expect(texts).toEqual(['Read <c0/> and <c1/>'])
+    expect(translatedCount).toBe(0)
+  })
 
-  it("keeps source text when a translation invents a KirbyTag placeholder", async () => {
+  it('keeps source text when a translation invents a KirbyTag placeholder', async () => {
     const { texts } = await translateUnits(
-      [{ text: "Read <c0/>", fieldKey: "intro" }],
-      { execute: async () => ["Lies <c9/>"] },
+      [{ text: 'Read <c0/>', fieldKey: 'intro' }],
+      { execute: async () => ['Lies <c9/>'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["Read <c0/>"]);
-  });
+    expect(texts).toEqual(['Read <c0/>'])
+  })
 
-  it("keeps a translation that reorders the KirbyTag placeholders", async () => {
+  it('keeps a translation that reorders the KirbyTag placeholders', async () => {
     const { texts } = await translateUnits(
-      [{ text: "<c0/> then <c1/>", fieldKey: "intro" }],
-      { execute: async () => ["<c1/> zuerst, dann <c0/>"] },
+      [{ text: '<c0/> then <c1/>', fieldKey: 'intro' }],
+      { execute: async () => ['<c1/> zuerst, dann <c0/>'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(texts).toEqual(["<c1/> zuerst, dann <c0/>"]);
-  });
+    expect(texts).toEqual(['<c1/> zuerst, dann <c0/>'])
+  })
 
-  it("names the KirbyTag placeholder indexes in the rejection detail", async () => {
+  it('names the KirbyTag placeholder indexes in the rejection detail', async () => {
     const { rejections } = await translateUnits(
-      [{ text: "Read <c0/> and <c1/>", fieldKey: "intro" }],
-      { execute: async () => ["Lies <c0/> und <c0/>"] },
+      [{ text: 'Read <c0/> and <c1/>', fieldKey: 'intro' }],
+      { execute: async () => ['Lies <c0/> und <c0/>'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
     expect(rejections).toEqual([
       {
-        fieldKey: "intro",
-        reason: "placeholder mismatch",
-        detail: "placeholder mismatch, expected 0,1, got 0,0",
+        fieldKey: 'intro',
+        reason: 'placeholder mismatch',
+        detail: 'placeholder mismatch, expected 0,1, got 0,0',
       },
-    ]);
-  });
+    ])
+  })
 
-  it("names the KirbyTag placeholder indexes a wire rejection carries in the detail", async () => {
+  it('names the KirbyTag placeholder indexes a wire rejection carries in the detail', async () => {
     const { rejections } = await translateUnits(
-      [{ text: "Read <c0/>", fieldKey: "intro" }],
+      [{ text: 'Read <c0/>', fieldKey: 'intro' }],
       {
         execute: async () => [
           {
-            reason: "placeholder mismatch",
+            reason: 'placeholder mismatch',
             expectedIndexes: [0],
             actualIndexes: [],
           },
         ],
       },
       { targetLanguage: GERMAN },
-    );
+    )
 
     expect(rejections).toEqual([
       {
-        fieldKey: "intro",
-        reason: "placeholder mismatch",
-        detail: "placeholder mismatch, expected 0, got none",
+        fieldKey: 'intro',
+        reason: 'placeholder mismatch',
+        detail: 'placeholder mismatch, expected 0, got none',
       },
-    ]);
-  });
+    ])
+  })
 
-  it("counts only the units a strategy translated", async () => {
+  it('counts only the units a strategy translated', async () => {
     const result = await translateUnits(
-      [{ text: "Hello" }, { text: "World" }],
-      { execute: async () => [{ reason: "provider timed out" }, "Welt"] },
+      [{ text: 'Hello' }, { text: 'World' }],
+      { execute: async () => [{ reason: 'provider timed out' }, 'Welt'] },
       { targetLanguage: GERMAN },
-    );
+    )
 
-    expect(result.translatableCount).toBe(2);
-    expect(result.translatedCount).toBe(1);
-  });
-});
+    expect(result.translatableCount).toBe(2)
+    expect(result.translatedCount).toBe(1)
+  })
+})

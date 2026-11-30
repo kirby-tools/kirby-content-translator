@@ -4,7 +4,7 @@ import {
   help as helpProp,
   id as idProp,
   name as nameProp,
-} from "kirbyuse/props";
+} from 'kirbyuse/props'
 
 defineProps({
   ...disabledProp,
@@ -15,7 +15,7 @@ defineProps({
     type: String,
     required: true,
   },
-});
+})
 </script>
 
 <template>

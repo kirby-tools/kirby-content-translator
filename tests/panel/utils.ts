@@ -6,7 +6,7 @@ import type {
   KirbyLayoutFieldProps,
   KirbyObjectFieldProps,
   KirbyStructureFieldProps,
-} from "kirby-types";
+} from 'kirby-types'
 
 /**
  * Creates a field definition with sensible defaults for testing.
@@ -21,9 +21,9 @@ export function field<T extends Partial<KirbyAnyFieldProps>>(
     required: false,
     saveable: true,
     translate: true,
-    width: "1/1",
+    width: '1/1',
     ...partial,
-  } as KirbyFieldProps;
+  } as KirbyFieldProps
 }
 
 export function structureField(
@@ -31,10 +31,10 @@ export function structureField(
   fields: Record<string, KirbyFieldProps>,
 ): KirbyStructureFieldProps {
   return field({
-    type: "structure",
+    type: 'structure',
     name,
     fields,
-  }) as unknown as KirbyStructureFieldProps;
+  }) as unknown as KirbyStructureFieldProps
 }
 
 export function objectField(
@@ -42,54 +42,54 @@ export function objectField(
   fields: Record<string, KirbyFieldProps>,
 ): KirbyObjectFieldProps {
   return field({
-    type: "object",
+    type: 'object',
     name,
     fields,
-  }) as unknown as KirbyObjectFieldProps;
+  }) as unknown as KirbyObjectFieldProps
 }
 
 export function blocksField(
   name: string,
   blockTypes: Record<string, Record<string, KirbyFieldProps>>,
 ): KirbyBlocksFieldProps {
-  const fieldsets = {} as KirbyBlocksFieldProps["fieldsets"];
+  const fieldsets = {} as KirbyBlocksFieldProps['fieldsets']
   for (const [blockType, fields] of Object.entries(blockTypes)) {
     fieldsets[blockType] = {
       tabs: {
         content: {
-          name: "content",
+          name: 'content',
           fields,
         },
       },
-    } as unknown as KirbyFieldsetProps;
+    } as unknown as KirbyFieldsetProps
   }
 
   return field({
-    type: "blocks",
+    type: 'blocks',
     name,
     fieldsets,
-  }) as unknown as KirbyBlocksFieldProps;
+  }) as unknown as KirbyBlocksFieldProps
 }
 
 export function layoutField(
   name: string,
   blockTypes: Record<string, Record<string, KirbyFieldProps>>,
 ): KirbyLayoutFieldProps {
-  const fieldsets = {} as KirbyLayoutFieldProps["fieldsets"];
+  const fieldsets = {} as KirbyLayoutFieldProps['fieldsets']
   for (const [blockType, fields] of Object.entries(blockTypes)) {
     fieldsets[blockType] = {
       tabs: {
         content: {
-          name: "content",
+          name: 'content',
           fields,
         },
       },
-    } as unknown as KirbyFieldsetProps;
+    } as unknown as KirbyFieldsetProps
   }
 
   return field({
-    type: "layout",
+    type: 'layout',
     name,
     fieldsets,
-  }) as unknown as KirbyLayoutFieldProps;
+  }) as unknown as KirbyLayoutFieldProps
 }

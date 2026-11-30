@@ -1,12 +1,9 @@
-import type { PanelLanguageInfo } from "kirby-types";
-import type { BatchStatusResponse } from "../types";
-import type { BatchModel, BatchModelSettings, HeldBackOutcome } from "./batch";
+import type { PanelLanguageInfo } from 'kirby-types'
+import type { BatchStatusResponse } from '../types'
+import type { BatchModel, BatchModelSettings, HeldBackOutcome } from './batch'
 
-export interface BatchCandidate extends Omit<
-  BatchModel,
-  "targets" | "settings"
-> {
-  status: BatchStatusResponse;
+export interface BatchCandidate extends Omit<BatchModel, 'targets' | 'settings'> {
+  status: BatchStatusResponse
 }
 
 /**
@@ -22,18 +19,15 @@ export function planBatchRun(
     settings,
     globalFieldLists,
   }: {
-    selectedLanguages: PanelLanguageInfo[];
-    defaultLanguageCode: string;
-    settings: BatchModelSettings;
+    selectedLanguages: PanelLanguageInfo[]
+    defaultLanguageCode: string
+    settings: BatchModelSettings
     /**
      * The `includeFields` and `excludeFields` of the plugin config. A cascaded
      * model gets them in place of the host's, which may name fields of the
      * host's blueprint.
      */
-    globalFieldLists: Pick<
-      BatchModelSettings,
-      "includeFields" | "excludeFields"
-    >;
+    globalFieldLists: Pick<BatchModelSettings, 'includeFields' | 'excludeFields'>
   },
 ): BatchModel[] {
   return [
@@ -41,20 +35,18 @@ export function planBatchRun(
     // fields in the form for review.
     ...(host ? [planModel(host, settings)] : []),
     ...cascade.map((candidate) => {
-      const { status } = candidate;
-      let heldBackOutcome: HeldBackOutcome | undefined;
+      const { status } = candidate
+      let heldBackOutcome: HeldBackOutcome | undefined
 
       if (status.lockedBy !== null) {
-        heldBackOutcome = { status: "locked", lockedBy: status.lockedBy };
-      } else if (
-        status.languagesWithUnsavedChanges.includes(defaultLanguageCode)
-      ) {
+        heldBackOutcome = { status: 'locked', lockedBy: status.lockedBy }
+      } else if (status.languagesWithUnsavedChanges.includes(defaultLanguageCode)) {
         // A cascaded model is translated from its saved default language, so
         // unsaved changes there would be missing from every translation.
         heldBackOutcome = {
-          status: "unsavedChanges",
+          status: 'unsavedChanges',
           isDefaultLanguageUnsaved: true,
-        };
+        }
       }
 
       return planModel(
@@ -67,9 +59,9 @@ export function planBatchRun(
           isSlugTranslationEnabled: false,
         },
         heldBackOutcome,
-      );
+      )
     }),
-  ];
+  ]
 
   function planModel(
     { status, ...candidate }: BatchCandidate,
@@ -83,11 +75,11 @@ export function planBatchRun(
         const heldBackOutcome =
           modelHeldBackOutcome ??
           (status.languagesWithUnsavedChanges.includes(language.code)
-            ? ({ status: "unsavedChanges" } as const)
-            : undefined);
+            ? ({ status: 'unsavedChanges' } as const)
+            : undefined)
 
-        return heldBackOutcome ? { language, heldBackOutcome } : { language };
+        return heldBackOutcome ? { language, heldBackOutcome } : { language }
       }),
-    };
+    }
   }
 }

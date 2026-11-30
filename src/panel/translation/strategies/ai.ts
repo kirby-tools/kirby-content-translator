@@ -3,55 +3,55 @@ import type {
   TranslationOutcome,
   TranslationStrategy,
   TranslationUnit,
-} from "../types";
-import * as z from "zod/mini";
-import { resolveCopilot } from "../../utils/copilot";
+} from '../types'
+import * as z from 'zod/mini'
+import { resolveCopilot } from '../../utils/copilot'
 
 export interface AIStrategyOptions {
-  systemPrompt?: string;
+  systemPrompt?: string
 }
 
 // The limits of PHP's `CopilotAIStrategy`, each measured in its language's
 // native string length: UTF-16 code units here, bytes in PHP.
-const MAX_BATCH_SIZE = 50;
-const MAX_CHARS_PER_BATCH = 100_000;
+const MAX_BATCH_SIZE = 50
+const MAX_CHARS_PER_BATCH = 100_000
 
 /**
  * Requires the Kirby Copilot plugin, which owns the provider credentials –
  * this plugin never talks to an AI provider directly.
  */
 export class AIStrategy implements TranslationStrategy {
-  private systemPrompt?: string;
+  private systemPrompt?: string
 
   constructor(options: AIStrategyOptions = {}) {
-    this.systemPrompt = options.systemPrompt;
+    this.systemPrompt = options.systemPrompt
   }
 
   async execute(
     units: TranslationUnit[],
     options: TranslationExecutionOptions,
   ): Promise<TranslationOutcome[]> {
-    const copilot = resolveCopilot();
+    const copilot = resolveCopilot()
     if (!copilot) {
-      throw new Error("Kirby Copilot plugin is required for AI translations");
+      throw new Error('Kirby Copilot plugin is required for AI translations')
     }
 
-    const { streamText } = copilot;
+    const { streamText } = copilot
 
-    const outcomes: TranslationOutcome[] = [];
-    let translatedCount = 0;
-    let hasProviderAnswer = false;
-    let lastReason: string | undefined;
+    const outcomes: TranslationOutcome[] = []
+    let translatedCount = 0
+    let hasProviderAnswer = false
+    let lastReason: string | undefined
 
     // The original index travels with each unit so a failed chunk leaves the
     // other outcomes in place.
-    const chunks = chunkUnitsWithIndices(units);
+    const chunks = chunkUnitsWithIndices(units)
 
     for (const chunk of chunks) {
       try {
         const schema = z.strictObject({
           translations: z.array(z.string()).check(z.length(chunk.length)),
-        });
+        })
 
         const { output: finalOutput } = await streamText({
           userPrompt: buildTranslationPrompt(
@@ -60,38 +60,38 @@ export class AIStrategy implements TranslationStrategy {
           ),
           systemPrompt: this.systemPrompt?.trim(),
           outputSchema: schema,
-        });
+        })
 
-        const result = await finalOutput;
-        hasProviderAnswer = true;
+        const result = await finalOutput
+        hasProviderAnswer = true
 
         for (const [i, { originalIndex }] of chunk.entries()) {
-          const translation = result?.translations?.[i];
-          if (typeof translation !== "string") {
-            lastReason = "non-string translation";
-            outcomes[originalIndex] = { reason: lastReason };
-            continue;
+          const translation = result?.translations?.[i]
+          if (typeof translation !== 'string') {
+            lastReason = 'non-string translation'
+            outcomes[originalIndex] = { reason: lastReason }
+            continue
           }
           if (!translation.trim()) {
-            lastReason = "empty translation";
-            outcomes[originalIndex] = { reason: lastReason };
-            continue;
+            lastReason = 'empty translation'
+            outcomes[originalIndex] = { reason: lastReason }
+            continue
           }
 
-          outcomes[originalIndex] = translation;
-          translatedCount++;
+          outcomes[originalIndex] = translation
+          translatedCount++
         }
       } catch (error) {
-        lastReason = error instanceof Error ? error.message : String(error);
+        lastReason = error instanceof Error ? error.message : String(error)
         for (const { originalIndex } of chunk) {
-          outcomes[originalIndex] = { reason: lastReason };
+          outcomes[originalIndex] = { reason: lastReason }
         }
         // `translateUnits` never sees this chunk when `execute` goes on to
         // throw, so the fields it covers are named here rather than there.
         console.error(
-          `Failed to translate ${chunk.map(({ unit }) => `"${unit.fieldKey}"`).join(", ")}:`,
+          `Failed to translate ${chunk.map(({ unit }) => `"${unit.fieldKey}"`).join(', ')}:`,
           error,
-        );
+        )
       }
     }
 
@@ -102,54 +102,49 @@ export class AIStrategy implements TranslationStrategy {
     if (translatedCount === 0) {
       const reason = hasProviderAnswer
         ? `the provider answered, but all ${units.length} translations were unusable`
-        : (lastReason ?? "unknown error");
+        : (lastReason ?? 'unknown error')
 
-      throw new Error(
-        `AI translation failed for all ${units.length} texts: ${reason}`,
-      );
+      throw new Error(`AI translation failed for all ${units.length} texts: ${reason}`)
     }
 
-    return outcomes;
+    return outcomes
   }
 }
 
-function buildTranslationPrompt(
-  texts: string[],
-  options: TranslationExecutionOptions,
-) {
-  const { sourceLanguage, targetLanguage } = options;
-  const sourceName = sourceLanguage?.name ?? "the source language";
-  const targetName = targetLanguage.name;
+function buildTranslationPrompt(texts: string[], options: TranslationExecutionOptions) {
+  const { sourceLanguage, targetLanguage } = options
+  const sourceName = sourceLanguage?.name ?? 'the source language'
+  const targetName = targetLanguage.name
 
   const payload = JSON.stringify({
     sourceLanguage: sourceName,
     targetLanguage: targetName,
     texts,
-  });
+  })
 
-  return `Translate each string in the \`texts\` array from ${sourceName} to ${targetName}.\n\n${payload}`;
+  return `Translate each string in the \`texts\` array from ${sourceName} to ${targetName}.\n\n${payload}`
 }
 
 function chunkUnitsWithIndices<T extends TranslationUnit>(
   units: T[],
 ): { unit: T; originalIndex: number }[][] {
-  const chunks: { unit: T; originalIndex: number }[][] = [];
-  let currentChunk: { unit: T; originalIndex: number }[] = [];
-  let currentSize = 0;
+  const chunks: { unit: T; originalIndex: number }[][] = []
+  let currentChunk: { unit: T; originalIndex: number }[] = []
+  let currentSize = 0
 
   for (const [index, unit] of units.entries()) {
     if (
       currentChunk.length >= MAX_BATCH_SIZE ||
       currentSize + unit.text.length > MAX_CHARS_PER_BATCH
     ) {
-      if (currentChunk.length > 0) chunks.push(currentChunk);
-      currentChunk = [];
-      currentSize = 0;
+      if (currentChunk.length > 0) chunks.push(currentChunk)
+      currentChunk = []
+      currentSize = 0
     }
-    currentChunk.push({ unit, originalIndex: index });
-    currentSize += unit.text.length;
+    currentChunk.push({ unit, originalIndex: index })
+    currentSize += unit.text.length
   }
 
-  if (currentChunk.length > 0) chunks.push(currentChunk);
-  return chunks;
+  if (currentChunk.length > 0) chunks.push(currentChunk)
+  return chunks
 }

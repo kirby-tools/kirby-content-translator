@@ -1,204 +1,195 @@
-import type { TranslationUnit } from "../../../src/panel/translation/types";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AIStrategy } from "../../../src/panel/translation/strategies/ai";
+import type { TranslationUnit } from '../../../src/panel/translation/types'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AIStrategy } from '../../../src/panel/translation/strategies/ai'
 
-const mockStreamText = vi.fn();
+const mockStreamText = vi.fn()
 
-vi.mock("../../../src/panel/utils/copilot", () => ({
+vi.mock('../../../src/panel/utils/copilot', () => ({
   resolveCopilot: vi.fn(() => ({
     streamText: mockStreamText,
   })),
-}));
+}))
 
 // eslint-disable-next-line test/prefer-lowercase-title
-describe("AIStrategy", () => {
+describe('AIStrategy', () => {
   const defaultOptions = {
-    targetLanguage: { code: "de", name: "German" },
+    targetLanguage: { code: 'de', name: 'German' },
     kirbyTags: {},
-  };
+  }
 
   beforeEach(() => {
-    vi.clearAllMocks();
-  });
+    vi.clearAllMocks()
+  })
 
-  describe("result order", () => {
-    it("returns translated texts in order", async () => {
+  describe('result order', () => {
+    it('returns translated texts in order', async () => {
       mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ["Hallo", "Welt"] }),
-      });
+        output: Promise.resolve({ translations: ['Hallo', 'Welt'] }),
+      })
 
-      const strategy = new AIStrategy();
+      const strategy = new AIStrategy()
       const units: TranslationUnit[] = [
-        { text: "Hello", fieldKey: "title" },
-        { text: "World", fieldKey: "body" },
-      ];
+        { text: 'Hello', fieldKey: 'title' },
+        { text: 'World', fieldKey: 'body' },
+      ]
 
-      const results = await strategy.execute(units, defaultOptions);
+      const results = await strategy.execute(units, defaultOptions)
 
-      expect(results).toEqual(["Hallo", "Welt"]);
-    });
-  });
+      expect(results).toEqual(['Hallo', 'Welt'])
+    })
+  })
 
-  describe("userPrompt", () => {
-    it("includes target language in prompt", async () => {
+  describe('userPrompt', () => {
+    it('includes target language in prompt', async () => {
       mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ["Test"] }),
-      });
+        output: Promise.resolve({ translations: ['Test'] }),
+      })
 
-      const strategy = new AIStrategy();
-      const units: TranslationUnit[] = [{ text: "Test", fieldKey: "title" }];
+      const strategy = new AIStrategy()
+      const units: TranslationUnit[] = [{ text: 'Test', fieldKey: 'title' }]
 
       await strategy.execute(units, {
         ...defaultOptions,
-        targetLanguage: { code: "fr", name: "French" },
-      });
+        targetLanguage: { code: 'fr', name: 'French' },
+      })
 
       expect(mockStreamText).toHaveBeenCalledWith(
         expect.objectContaining({
-          userPrompt: expect.stringContaining("to French"),
+          userPrompt: expect.stringContaining('to French'),
         }),
-      );
-    });
+      )
+    })
 
-    it("includes source language when provided", async () => {
+    it('includes source language when provided', async () => {
       mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ["Test"] }),
-      });
+        output: Promise.resolve({ translations: ['Test'] }),
+      })
 
-      const strategy = new AIStrategy();
-      const units: TranslationUnit[] = [{ text: "Test", fieldKey: "title" }];
+      const strategy = new AIStrategy()
+      const units: TranslationUnit[] = [{ text: 'Test', fieldKey: 'title' }]
 
       await strategy.execute(units, {
         ...defaultOptions,
-        sourceLanguage: { code: "en", name: "English" },
-      });
+        sourceLanguage: { code: 'en', name: 'English' },
+      })
 
       expect(mockStreamText).toHaveBeenCalledWith(
         expect.objectContaining({
-          userPrompt: expect.stringContaining("from English"),
+          userPrompt: expect.stringContaining('from English'),
         }),
-      );
-    });
-  });
+      )
+    })
+  })
 
-  describe("chunking", () => {
-    it("splits large content into multiple chunks", async () => {
+  describe('chunking', () => {
+    it('splits large content into multiple chunks', async () => {
       // Create text that exceeds maximum character limit (100k).
-      const largeText = "x".repeat(60000);
+      const largeText = 'x'.repeat(60000)
       mockStreamText
         .mockResolvedValueOnce({
-          output: Promise.resolve({ translations: ["A"] }),
+          output: Promise.resolve({ translations: ['A'] }),
         })
         .mockResolvedValueOnce({
-          output: Promise.resolve({ translations: ["B"] }),
-        });
+          output: Promise.resolve({ translations: ['B'] }),
+        })
 
-      const strategy = new AIStrategy();
+      const strategy = new AIStrategy()
       const units: TranslationUnit[] = [
-        { text: largeText, fieldKey: "a" },
-        { text: largeText, fieldKey: "b" },
-      ];
+        { text: largeText, fieldKey: 'a' },
+        { text: largeText, fieldKey: 'b' },
+      ]
 
-      const results = await strategy.execute(units, defaultOptions);
+      const results = await strategy.execute(units, defaultOptions)
 
-      expect(mockStreamText).toHaveBeenCalledTimes(2);
-      expect(results).toEqual(["A", "B"]);
-    });
-  });
+      expect(mockStreamText).toHaveBeenCalledTimes(2)
+      expect(results).toEqual(['A', 'B'])
+    })
+  })
 
-  describe("chunk failures", () => {
-    it("throws when every chunk fails", async () => {
-      const consoleSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      mockStreamText.mockRejectedValueOnce(new Error("API Error"));
+  describe('chunk failures', () => {
+    it('throws when every chunk fails', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockStreamText.mockRejectedValueOnce(new Error('API Error'))
 
-      const strategy = new AIStrategy();
+      const strategy = new AIStrategy()
       const units: TranslationUnit[] = [
-        { text: "Hello", fieldKey: "title" },
-        { text: "World", fieldKey: "body" },
-      ];
+        { text: 'Hello', fieldKey: 'title' },
+        { text: 'World', fieldKey: 'body' },
+      ]
+
+      await expect(strategy.execute(units, defaultOptions)).rejects.toThrow(/API Error/)
+      expect(consoleSpy).toHaveBeenCalled()
+      consoleSpy.mockRestore()
+    })
+
+    it('reports the chunk error as the reason while the others succeed', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const largeText = 'x'.repeat(60000)
+      mockStreamText.mockRejectedValueOnce(new Error('First chunk failed')).mockResolvedValueOnce({
+        output: Promise.resolve({ translations: ['Success'] }),
+      })
+
+      const strategy = new AIStrategy()
+      const units: TranslationUnit[] = [
+        { text: largeText, fieldKey: 'a' },
+        { text: largeText, fieldKey: 'b' },
+      ]
+
+      const results = await strategy.execute(units, defaultOptions)
+
+      expect(results[0]).toEqual({ reason: 'First chunk failed' })
+      expect(results[1]).toBe('Success')
+      expect(consoleSpy).toHaveBeenCalled()
+      consoleSpy.mockRestore()
+    })
+  })
+
+  describe('unusable responses', () => {
+    it('names the provider answer in the error when every translation is blank', async () => {
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mockStreamText.mockResolvedValueOnce({
+        output: Promise.resolve({ translations: ['', ' '] }),
+      })
+
+      const strategy = new AIStrategy()
+      const units: TranslationUnit[] = [
+        { text: 'Hello', fieldKey: 'a' },
+        { text: 'World', fieldKey: 'b' },
+      ]
 
       await expect(strategy.execute(units, defaultOptions)).rejects.toThrow(
-        /API Error/,
-      );
-      expect(consoleSpy).toHaveBeenCalled();
-      consoleSpy.mockRestore();
-    });
+        'the provider answered, but all 2 translations were unusable',
+      )
+      consoleSpy.mockRestore()
+    })
+  })
 
-    it("reports the chunk error as the reason while the others succeed", async () => {
-      const consoleSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      const largeText = "x".repeat(60000);
-      mockStreamText
-        .mockRejectedValueOnce(new Error("First chunk failed"))
-        .mockResolvedValueOnce({
-          output: Promise.resolve({ translations: ["Success"] }),
-        });
-
-      const strategy = new AIStrategy();
-      const units: TranslationUnit[] = [
-        { text: largeText, fieldKey: "a" },
-        { text: largeText, fieldKey: "b" },
-      ];
-
-      const results = await strategy.execute(units, defaultOptions);
-
-      expect(results[0]).toEqual({ reason: "First chunk failed" });
-      expect(results[1]).toBe("Success");
-      expect(consoleSpy).toHaveBeenCalled();
-      consoleSpy.mockRestore();
-    });
-  });
-
-  describe("unusable responses", () => {
-    it("names the provider answer in the error when every translation is blank", async () => {
-      const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  describe('copilot seam', () => {
+    it('passes an output schema across the seam', async () => {
       mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ["", " "] }),
-      });
+        output: Promise.resolve({ translations: ['Hallo'] }),
+      })
 
-      const strategy = new AIStrategy();
-      const units: TranslationUnit[] = [
-        { text: "Hello", fieldKey: "a" },
-        { text: "World", fieldKey: "b" },
-      ];
-
-      await expect(strategy.execute(units, defaultOptions)).rejects.toThrow(
-        "the provider answered, but all 2 translations were unusable",
-      );
-      consoleSpy.mockRestore();
-    });
-  });
-
-  describe("copilot seam", () => {
-    it("passes an output schema across the seam", async () => {
-      mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ["Hallo"] }),
-      });
-
-      const strategy = new AIStrategy();
-      await strategy.execute([{ text: "Hello", fieldKey: "title" }], {
+      const strategy = new AIStrategy()
+      await strategy.execute([{ text: 'Hello', fieldKey: 'title' }], {
         ...defaultOptions,
-      });
+      })
 
       expect(mockStreamText).toHaveBeenCalledWith(
         expect.objectContaining({ outputSchema: expect.anything() }),
-      );
-    });
+      )
+    })
 
-    it("throws when Copilot is missing", async () => {
-      const { resolveCopilot } =
-        await import("../../../src/panel/utils/copilot");
-      vi.mocked(resolveCopilot).mockReturnValueOnce(undefined);
+    it('throws when Copilot is missing', async () => {
+      const { resolveCopilot } = await import('../../../src/panel/utils/copilot')
+      vi.mocked(resolveCopilot).mockReturnValueOnce(undefined)
 
-      const strategy = new AIStrategy();
-      const units: TranslationUnit[] = [{ text: "Test", fieldKey: "title" }];
+      const strategy = new AIStrategy()
+      const units: TranslationUnit[] = [{ text: 'Test', fieldKey: 'title' }]
 
       await expect(strategy.execute(units, defaultOptions)).rejects.toThrow(
-        "Kirby Copilot plugin is required",
-      );
-    });
-  });
-});
+        'Kirby Copilot plugin is required',
+      )
+    })
+  })
+})

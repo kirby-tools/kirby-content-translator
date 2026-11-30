@@ -1,6 +1,6 @@
 <!-- Kirby's `k-languages-view`, reduced to the branches its template switches between. -->
 <script lang="ts">
-import type { PropType } from "vue";
+import type { PropType } from 'vue'
 
 export default {
   props: {
@@ -9,7 +9,7 @@ export default {
       default: () => [],
     },
   },
-};
+}
 </script>
 
 <template>

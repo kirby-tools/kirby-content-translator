@@ -1,7 +1,7 @@
-import type { PanelLanguageInfo } from "kirby-types";
-import type { ContentTranslationResult, TranslationStrategy } from "./types";
-import { translateUnits } from "./dispatch";
-import { reportRejections } from "./result";
+import type { PanelLanguageInfo } from 'kirby-types'
+import type { ContentTranslationResult, TranslationStrategy } from './types'
+import { translateUnits } from './dispatch'
+import { reportRejections } from './result'
 
 /**
  * Translates a single ad-hoc text (e.g. a model title), falling back to the
@@ -18,23 +18,26 @@ export async function translateText(
     sourceLanguage,
     fieldKey,
   }: {
-    strategy: TranslationStrategy;
-    targetLanguage: PanelLanguageInfo;
-    sourceLanguage?: PanelLanguageInfo;
+    strategy: TranslationStrategy
+    targetLanguage: PanelLanguageInfo
+    sourceLanguage?: PanelLanguageInfo
     /** Key that names the text in a rejection, since there is no field to name it. */
-    fieldKey: string;
+    fieldKey: string
   },
 ): Promise<{ text: string; result: ContentTranslationResult }> {
-  const { texts, translatableCount, translatedCount, rejections } =
-    await translateUnits([{ text, fieldKey }], strategy, {
+  const { texts, translatableCount, translatedCount, rejections } = await translateUnits(
+    [{ text, fieldKey }],
+    strategy,
+    {
       sourceLanguage,
       targetLanguage,
-    });
+    },
+  )
 
   return {
     text: texts[0] ?? text,
     result: { translatableCount, translatedCount, rejections },
-  };
+  }
 }
 
 /**
@@ -51,22 +54,22 @@ export async function translateTitle(
     sourceLanguage,
     modelPath,
   }: {
-    strategy: TranslationStrategy;
-    targetLanguage: PanelLanguageInfo;
-    sourceLanguage?: PanelLanguageInfo;
+    strategy: TranslationStrategy
+    targetLanguage: PanelLanguageInfo
+    sourceLanguage?: PanelLanguageInfo
     /** Path of the model, named in the warning for a rejected title next to the field. */
-    modelPath?: string;
+    modelPath?: string
   },
 ): Promise<{ text?: string; result: ContentTranslationResult }> {
-  let translatedTitle: { text: string; result: ContentTranslationResult };
+  let translatedTitle: { text: string; result: ContentTranslationResult }
 
   try {
     translatedTitle = await translateText(title, {
       strategy,
       targetLanguage,
       sourceLanguage,
-      fieldKey: "title",
-    });
+      fieldKey: 'title',
+    })
   } catch (error) {
     // A failed request is reported as a rejected title rather than thrown, so
     // it cannot fail a run whose content is already translated.
@@ -77,22 +80,19 @@ export async function translateTitle(
         translatedCount: 0,
         rejections: [
           {
-            fieldKey: "title",
-            reason: "request failed",
+            fieldKey: 'title',
+            reason: 'request failed',
             detail: error instanceof Error ? error.message : String(error),
           },
         ],
       },
-    };
+    }
   }
 
-  reportRejections(translatedTitle.result, targetLanguage, modelPath);
+  reportRejections(translatedTitle.result, targetLanguage, modelPath)
 
   return {
-    text:
-      translatedTitle.result.rejections.length === 0
-        ? translatedTitle.text
-        : undefined,
+    text: translatedTitle.result.rejections.length === 0 ? translatedTitle.text : undefined,
     result: translatedTitle.result,
-  };
+  }
 }

@@ -44,7 +44,7 @@ columns:
         type: files
         headline: Profile image
         layout: cards
-        info: "{{ file.dimensions }}"
+        info: '{{ file.dimensions }}'
         max: 1
         size: large
         template: agency-employee-image

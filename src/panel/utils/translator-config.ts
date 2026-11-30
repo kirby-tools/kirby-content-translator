@@ -1,31 +1,27 @@
-import type { KirbyTagRules } from "../translation/types";
-import type {
-  PluginConfig,
-  PluginContextResponse,
-  TranslatorOptions,
-} from "../types";
-import type { CopilotReadiness } from "./copilot";
+import type { KirbyTagRules } from '../translation/types'
+import type { PluginConfig, PluginContextResponse, TranslatorOptions } from '../types'
+import type { CopilotReadiness } from './copilot'
 
 /** Precedence of props over the global plugin config is documented blueprint API – don't reorder it. */
 export interface ResolvedTranslatorConfig {
-  isImportEnabled: boolean;
-  importFrom: string | undefined;
-  isBatchTranslationEnabled: boolean;
-  isTitleTranslationEnabled: boolean;
-  isSlugTranslationEnabled: boolean;
-  fieldTypes: string[];
-  includeFields: string[];
-  excludeFields: string[];
-  kirbyTags: Record<string, string[]>;
-  systemPrompt: string | undefined;
-  hasCascade: boolean;
+  isImportEnabled: boolean
+  importFrom: string | undefined
+  isBatchTranslationEnabled: boolean
+  isTitleTranslationEnabled: boolean
+  isSlugTranslationEnabled: boolean
+  fieldTypes: string[]
+  includeFields: string[]
+  excludeFields: string[]
+  kirbyTags: Record<string, string[]>
+  systemPrompt: string | undefined
+  hasCascade: boolean
 }
 
 export interface StrategyAvailability {
-  isCopilotReady: boolean;
-  hasDefaultStrategy: boolean;
-  hasMultipleStrategies: boolean;
-  hasAnyStrategy: boolean;
+  isCopilotReady: boolean
+  hasDefaultStrategy: boolean
+  hasMultipleStrategies: boolean
+  hasAnyStrategy: boolean
 }
 
 export function resolveTranslatorConfig(
@@ -39,39 +35,35 @@ export function resolveTranslatorConfig(
     isTitleTranslationEnabled: toBool(options.title ?? config.title, false),
     isSlugTranslationEnabled: toBool(options.slug ?? config.slug, false),
     fieldTypes: toLowercaseNames(options.fieldTypes ?? config.fieldTypes),
-    includeFields: toLowercaseNames(
-      options.includeFields ?? config.includeFields ?? [],
-    ),
-    excludeFields: toLowercaseNames(
-      options.excludeFields ?? config.excludeFields ?? [],
-    ),
+    includeFields: toLowercaseNames(options.includeFields ?? config.includeFields ?? []),
+    excludeFields: toLowercaseNames(options.excludeFields ?? config.excludeFields ?? []),
     kirbyTags: Object.fromEntries(
-      Object.entries(options.kirbyTags ?? config.kirbyTags ?? {}).map(
-        ([type, attributes]) => [type.toLowerCase(), attributes],
-      ),
+      Object.entries(options.kirbyTags ?? config.kirbyTags ?? {}).map(([type, attributes]) => [
+        type.toLowerCase(),
+        attributes,
+      ]),
     ),
     systemPrompt: options.systemPrompt ?? config.ai?.systemPrompt ?? undefined,
     hasCascade: [options.cascade ?? []].flat().length > 0,
-  };
+  }
 }
 
 export function getStrategyAvailability(
-  config: Pick<PluginConfig, "strategy" | "DeepL">,
+  config: Pick<PluginConfig, 'strategy' | 'DeepL'>,
   copilotReadiness: CopilotReadiness,
 ): StrategyAvailability {
-  const isCopilotReady = copilotReadiness === "ready";
+  const isCopilotReady = copilotReadiness === 'ready'
 
   // A DeepL key stays in config even when the strategy no longer uses it.
   const hasDefaultStrategy =
-    config.strategy === "custom" ||
-    (config.strategy !== "ai" && !!config.DeepL?.apiKey);
+    config.strategy === 'custom' || (config.strategy !== 'ai' && !!config.DeepL?.apiKey)
 
   return {
     isCopilotReady,
     hasDefaultStrategy,
     hasMultipleStrategies: isCopilotReady && hasDefaultStrategy,
     hasAnyStrategy: isCopilotReady || hasDefaultStrategy,
-  };
+  }
 }
 
 export function resolveKirbyTagRules(
@@ -81,7 +73,7 @@ export function resolveKirbyTagRules(
   return {
     types: context.kirbyTagTypes,
     attributes: resolvedConfig.kirbyTags,
-  };
+  }
 }
 
 /**
@@ -90,39 +82,37 @@ export function resolveKirbyTagRules(
  * `panel.t`.
  */
 export function describeMissingStrategy(
-  config: Pick<PluginConfig, "strategy" | "DeepL">,
+  config: Pick<PluginConfig, 'strategy' | 'DeepL'>,
   copilotReadiness: CopilotReadiness,
 ) {
   const copilotHint = {
     ready: undefined,
-    missing: "install Kirby Copilot for AI translations",
-    outdated:
-      "update Kirby Copilot, as the installed version cannot run AI translations",
+    missing: 'install Kirby Copilot for AI translations',
+    outdated: 'update Kirby Copilot, as the installed version cannot run AI translations',
     missingApiKey:
       'add an API key to "johannschopplich.copilot.providers" for the provider Kirby Copilot uses',
-    unavailable:
-      "check the Kirby Copilot configuration, as its Panel context could not be loaded",
-  }[copilotReadiness];
+    unavailable: 'check the Kirby Copilot configuration, as its Panel context could not be loaded',
+  }[copilotReadiness]
 
-  if (config.strategy === "ai") {
-    return `The "johannschopplich.content-translator.strategy" option is set to "ai", so ${copilotHint}.`;
+  if (config.strategy === 'ai') {
+    return `The "johannschopplich.content-translator.strategy" option is set to "ai", so ${copilotHint}.`
   }
 
   const deeplHint =
-    'Set the "johannschopplich.content-translator.DeepL.apiKey" option or a custom "johannschopplich.content-translator.strategy"';
+    'Set the "johannschopplich.content-translator.DeepL.apiKey" option or a custom "johannschopplich.content-translator.strategy"'
 
-  return `${deeplHint}, or ${copilotHint}.`;
+  return `${deeplHint}, or ${copilotHint}.`
 }
 
 function toLowercaseNames(names: string[]) {
-  return names.map((name) => name.toLowerCase());
+  return names.map((name) => name.toLowerCase())
 }
 
 function toBool(value: unknown, defaultValue = false) {
-  if (value == null) return defaultValue;
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") return value === "true" || value === "1";
-  if (typeof value === "number") return value === 1;
+  if (value == null) return defaultValue
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') return value === 'true' || value === '1'
+  if (typeof value === 'number') return value === 1
 
-  return Boolean(value);
+  return Boolean(value)
 }

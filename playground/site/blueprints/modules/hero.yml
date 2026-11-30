@@ -12,7 +12,7 @@ fields:
 buttons:
   - open
   - preview
-  - "-"
+  - '-'
   - settings
   - content-translator
   - languages

@@ -49,7 +49,7 @@ columns:
         type: pages
         query: kirby.collection("projects")
         layout: cards
-        info: "{{ page.category }}"
+        info: '{{ page.category }}'
         size: medium
         image:
           ratio: 4/3

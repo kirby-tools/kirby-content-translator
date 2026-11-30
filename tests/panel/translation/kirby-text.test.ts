@@ -1,51 +1,46 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { Ajv } from "ajv";
-import { describe, expect, it } from "vitest";
-import { splitKirbyText } from "../../../src/panel/translation/kirby-text";
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { Ajv } from 'ajv'
+import { describe, expect, it } from 'vitest'
+import { splitKirbyText } from '../../../src/panel/translation/kirby-text'
 
 interface ConformanceCase {
-  description: string;
-  sourceText: string;
-  kirbyTagTypes: string[];
-  kirbyTags: Record<string, string[]>;
-  translatedUnitTexts: string[];
-  unitTexts: string[];
-  restoredText: string;
+  description: string
+  sourceText: string
+  kirbyTagTypes: string[]
+  kirbyTags: Record<string, string[]>
+  translatedUnitTexts: string[]
+  unitTexts: string[]
+  restoredText: string
 }
 
-const FIXTURES_DIR = join(import.meta.dirname, "../../fixtures/kirby-text");
+const FIXTURES_DIR = join(import.meta.dirname, '../../fixtures/kirby-text')
 
 const conformanceCases = readdirSync(FIXTURES_DIR)
-  .filter((file) => file.endsWith(".json"))
+  .filter((file) => file.endsWith('.json'))
   .map((file) => ({
-    name: file.replace(/\.json$/, ""),
-    conformanceCase: JSON.parse(
-      readFileSync(join(FIXTURES_DIR, file), "utf8"),
-    ) as ConformanceCase,
-  }));
+    name: file.replace(/\.json$/, ''),
+    conformanceCase: JSON.parse(readFileSync(join(FIXTURES_DIR, file), 'utf8')) as ConformanceCase,
+  }))
 
 const validateConformanceCase = new Ajv().compile(
   JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, "../../fixtures/kirby-text.schema.json"),
-      "utf8",
-    ),
+    readFileSync(join(import.meta.dirname, '../../fixtures/kirby-text.schema.json'), 'utf8'),
   ),
-);
+)
 
 it.each(conformanceCases)(
-  "$name validates against kirby-text.schema.json",
+  '$name validates against kirby-text.schema.json',
   ({ conformanceCase }) => {
-    validateConformanceCase(conformanceCase);
-    expect(validateConformanceCase.errors).toBeNull();
+    validateConformanceCase(conformanceCase)
+    expect(validateConformanceCase.errors).toBeNull()
   },
-);
+)
 
-describe("splitKirbyText", () => {
+describe('splitKirbyText', () => {
   // Shared with `KirbyTextSplitTest.php` – drift fails here first.
   it.each(conformanceCases)(
-    "splits and restores $name",
+    'splits and restores $name',
     ({
       conformanceCase: {
         sourceText,
@@ -59,39 +54,39 @@ describe("splitKirbyText", () => {
       const split = splitKirbyText(sourceText, {
         types: kirbyTagTypes,
         attributes: kirbyTags,
-      });
+      })
 
-      expect(split.unitTexts).toEqual(unitTexts);
-      expect(split.restore(translatedUnitTexts)).toBe(restoredText);
+      expect(split.unitTexts).toEqual(unitTexts)
+      expect(split.restore(translatedUnitTexts)).toBe(restoredText)
     },
-  );
+  )
 
-  describe("restore validation", () => {
+  describe('restore validation', () => {
     it.each([
       {
-        name: "fewer",
+        name: 'fewer',
         input: (texts: string[]) => [texts[0]!],
         expectedGot: 1,
       },
       {
-        name: "more",
-        input: (texts: string[]) => [...texts, "extra"],
+        name: 'more',
+        input: (texts: string[]) => [...texts, 'extra'],
         expectedGot: 3,
       },
     ])(
-      "throws when restore receives $name translations than unit texts",
+      'throws when restore receives $name translations than unit texts',
       ({ input, expectedGot }) => {
-        const text = "(link: /a text: site)";
+        const text = '(link: /a text: site)'
         const { unitTexts, restore } = splitKirbyText(text, {
-          types: ["link"],
-          attributes: { link: ["text"] },
-        });
+          types: ['link'],
+          attributes: { link: ['text'] },
+        })
 
-        expect(unitTexts).toHaveLength(2);
+        expect(unitTexts).toHaveLength(2)
         expect(() => restore(input(unitTexts))).toThrow(
           `Expected 2 translations, got ${expectedGot}`,
-        );
+        )
       },
-    );
-  });
-});
+    )
+  })
+})

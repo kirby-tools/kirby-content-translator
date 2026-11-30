@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { CoverageLabels, TranslationTreeEntry } from "../../types";
-import { computed } from "vue";
+import type { PropType } from 'vue'
+import type { CoverageLabels, TranslationTreeEntry } from '../../types'
+import { computed } from 'vue'
 
 const props = defineProps({
   item: {
@@ -16,25 +16,23 @@ const props = defineProps({
     type: Object as PropType<CoverageLabels>,
     required: true,
   },
-});
+})
 
 const emit = defineEmits<{
-  (event: "toggle", item: TranslationTreeEntry): void;
-  (event: "navigate", link: string): void;
-}>();
+  (event: 'toggle', item: TranslationTreeEntry): void
+  (event: 'navigate', link: string): void
+}>()
 
 const arrowIcon = computed(() => {
-  if (props.item.isLoading) return "loader";
-  return props.item.isOpen ? "angle-down" : "angle-right";
-});
+  if (props.item.isLoading) return 'loader'
+  return props.item.isOpen ? 'angle-down' : 'angle-right'
+})
 
 const descendantLabel = computed(() =>
   props.labels.pagesIncomplete(props.item.incompleteDescendantCount),
-);
+)
 
-const hasCounter = computed(
-  () => props.item.incompleteDescendantCount > 0 && !props.item.isOpen,
-);
+const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !props.item.isOpen)
 </script>
 
 <template>
@@ -56,11 +54,7 @@ const hasCounter = computed(
         <k-icon :type="arrowIcon" />
       </button>
 
-      <button
-        class="k-tree-folder"
-        type="button"
-        @click="emit('navigate', item.link)"
-      >
+      <button class="k-tree-folder" type="button" @click="emit('navigate', item.link)">
         <k-icon-frame :icon="item.icon ?? 'page'" />
         <span class="k-tree-folder-label">{{ item.label }}</span>
         <span

@@ -1,56 +1,54 @@
-import type { TranslationTreeEntry } from "../types";
-import { usePanel } from "kirbyuse";
-import { reactive } from "vue";
-import { COVERAGE_API_ROUTE } from "../constants";
+import type { TranslationTreeEntry } from '../types'
+import { usePanel } from 'kirbyuse'
+import { reactive } from 'vue'
+import { COVERAGE_API_ROUTE } from '../constants'
 
 export function useTranslationTree() {
-  const panel = usePanel();
+  const panel = usePanel()
 
-  const tree = reactive<TranslationTreeEntry[]>([]);
+  const tree = reactive<TranslationTreeEntry[]>([])
 
   function setTree(items: TranslationTreeEntry[]) {
-    tree.length = 0;
-    tree.push(...items.map(initEntry));
+    tree.length = 0
+    tree.push(...items.map(initEntry))
   }
 
   async function toggle(item: TranslationTreeEntry) {
-    if (!item.hasChildren) return;
+    if (!item.hasChildren) return
 
     if (item.isOpen) {
-      item.isOpen = false;
-      return;
+      item.isOpen = false
+      return
     }
 
     if (!item.children) {
-      item.isLoading = true;
+      item.isLoading = true
 
       try {
         const response = await panel.api.get(COVERAGE_API_ROUTE, {
           parent: item.id,
-        });
-        item.children = response.children.map(initEntry);
+        })
+        item.children = response.children.map(initEntry)
       } catch {
-        panel.notification.error(
-          panel.t("johannschopplich.content-translator.coverage.loadError"),
-        );
-        return;
+        panel.notification.error(panel.t('johannschopplich.content-translator.coverage.loadError'))
+        return
       } finally {
-        item.isLoading = false;
+        item.isLoading = false
       }
     }
 
-    item.isOpen = true;
+    item.isOpen = true
   }
 
   return {
     tree,
     setTree,
     toggle,
-  };
+  }
 }
 function initEntry(entry: TranslationTreeEntry): TranslationTreeEntry {
-  entry.isOpen = false;
-  entry.isLoading = false;
-  entry.children = entry.children ?? null;
-  return entry;
+  entry.isOpen = false
+  entry.isLoading = false
+  entry.children = entry.children ?? null
+  return entry
 }

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { TranslatorAction } from "../../utils/actions";
-import { ref } from "vue";
-import ActionDropdownItems from "./ActionDropdownItems.vue";
+import type { PropType } from 'vue'
+import type { TranslatorAction } from '../../utils/actions'
+import { ref } from 'vue'
+import ActionDropdownItems from './ActionDropdownItems.vue'
 
 defineProps({
   actions: {
@@ -15,21 +15,21 @@ defineProps({
   },
   theme: {
     type: String,
-    default: "notice-icon",
+    default: 'notice-icon',
   },
   isTranslating: Boolean,
-});
+})
 
 const emit = defineEmits<{
-  (event: "toggle"): void;
-  (event: "run", action: TranslatorAction): void;
-}>();
+  (event: 'toggle'): void
+  (event: 'run', action: TranslatorAction): void
+}>()
 
-const dropdown = ref();
+const dropdown = ref()
 
 function toggle() {
-  dropdown.value.toggle();
-  emit("toggle");
+  dropdown.value.toggle()
+  emit('toggle')
 }
 </script>
 

@@ -1,26 +1,26 @@
-import type { Translate } from "../types";
+import type { Translate } from '../types'
 
-export type TranslatorActionType = "import" | "translate" | "batch";
+export type TranslatorActionType = 'import' | 'translate' | 'batch'
 
 export interface TranslatorAction {
-  type: TranslatorActionType;
-  text: string;
-  icon: string;
-  isDisabled: boolean;
+  type: TranslatorActionType
+  text: string
+  icon: string
+  isDisabled: boolean
   /** Language the action reads from; without one, an import or a batch reads the default language and a translation lets the strategy detect it. */
-  sourceLanguageCode?: string;
+  sourceLanguageCode?: string
 }
 
 export interface TranslatorActionOptions {
-  languageCodes: string[];
-  viewLanguageCode: string;
-  defaultLanguageCode: string;
-  isImportEnabled: boolean;
-  importFrom?: string;
-  isBatchTranslationEnabled: boolean;
-  hasAnyStrategy: boolean;
-  isDisabled: boolean;
-  t: Translate;
+  languageCodes: string[]
+  viewLanguageCode: string
+  defaultLanguageCode: string
+  isImportEnabled: boolean
+  importFrom?: string
+  isBatchTranslationEnabled: boolean
+  hasAnyStrategy: boolean
+  isDisabled: boolean
+  t: Translate
 }
 
 export function resolveTranslatorActions({
@@ -34,38 +34,38 @@ export function resolveTranslatorActions({
   isDisabled,
   t,
 }: TranslatorActionOptions): {
-  groups: [imports: TranslatorAction[], translations: TranslatorAction[]];
-  hasDefaultLanguageInfo: boolean;
+  groups: [imports: TranslatorAction[], translations: TranslatorAction[]]
+  hasDefaultLanguageInfo: boolean
 } {
-  const isDefaultLanguage = viewLanguageCode === defaultLanguageCode;
-  const translateText = t("johannschopplich.content-translator.translate", {
+  const isDefaultLanguage = viewLanguageCode === defaultLanguageCode
+  const translateText = t('johannschopplich.content-translator.translate', {
     language: viewLanguageCode.toUpperCase(),
-  });
+  })
   const batchActions: TranslatorAction[] =
     hasAnyStrategy && isBatchTranslationEnabled && isDefaultLanguage
       ? [
           {
-            type: "batch",
-            text: t("johannschopplich.content-translator.batchTranslate", {
+            type: 'batch',
+            text: t('johannschopplich.content-translator.batchTranslate', {
               language: defaultLanguageCode.toUpperCase(),
             }),
-            icon: "content-translator-global",
+            icon: 'content-translator-global',
             isDisabled,
           },
         ]
-      : [];
+      : []
 
-  if (isImportEnabled && importFrom === "all") {
+  if (isImportEnabled && importFrom === 'all') {
     return {
       groups: [
         languageCodes
           .filter((code) => code !== viewLanguageCode)
           .map((code) => ({
-            type: "import",
-            text: t("johannschopplich.content-translator.importFrom", {
+            type: 'import',
+            text: t('johannschopplich.content-translator.importFrom', {
               language: code.toUpperCase(),
             }),
-            icon: "import",
+            icon: 'import',
             isDisabled,
             sourceLanguageCode: code,
           })),
@@ -73,9 +73,9 @@ export function resolveTranslatorActions({
           ...(hasAnyStrategy
             ? [
                 {
-                  type: "translate" as const,
+                  type: 'translate' as const,
                   text: translateText,
-                  icon: "translate",
+                  icon: 'translate',
                   isDisabled,
                 },
               ]
@@ -84,20 +84,19 @@ export function resolveTranslatorActions({
         ],
       ],
       hasDefaultLanguageInfo: false,
-    };
+    }
   }
 
-  const hasSingleLanguageActions =
-    !isBatchTranslationEnabled || !isDefaultLanguage;
+  const hasSingleLanguageActions = !isBatchTranslationEnabled || !isDefaultLanguage
 
   return {
     groups: [
       isImportEnabled && hasSingleLanguageActions
         ? [
             {
-              type: "import",
-              text: t("johannschopplich.content-translator.import"),
-              icon: "import",
+              type: 'import',
+              text: t('johannschopplich.content-translator.import'),
+              icon: 'import',
               isDisabled: isDefaultLanguage || isDisabled,
             },
           ]
@@ -106,9 +105,9 @@ export function resolveTranslatorActions({
         ...(hasAnyStrategy && hasSingleLanguageActions
           ? [
               {
-                type: "translate" as const,
+                type: 'translate' as const,
                 text: translateText,
-                icon: "translate",
+                icon: 'translate',
                 isDisabled: isDefaultLanguage || isDisabled,
                 sourceLanguageCode: defaultLanguageCode,
               },
@@ -117,7 +116,6 @@ export function resolveTranslatorActions({
         ...batchActions,
       ],
     ],
-    hasDefaultLanguageInfo:
-      hasAnyStrategy && !isBatchTranslationEnabled && isDefaultLanguage,
-  };
+    hasDefaultLanguageInfo: hasAnyStrategy && !isBatchTranslationEnabled && isDefaultLanguage,
+  }
 }

@@ -29,6 +29,6 @@ sections:
         type: email
       projects:
         type: text
-        value: "{{ page.projects.count }}"
+        value: '{{ page.projects.count }}'
         width: 6rem
         align: center

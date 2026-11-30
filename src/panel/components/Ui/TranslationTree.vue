@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { CoverageLabels, TranslationTreeEntry } from "../../types";
-import TranslationTreeNode from "./TranslationTreeNode.vue";
+import type { PropType } from 'vue'
+import type { CoverageLabels, TranslationTreeEntry } from '../../types'
+import TranslationTreeNode from './TranslationTreeNode.vue'
 
 defineProps({
   items: {
@@ -12,12 +12,12 @@ defineProps({
     type: Object as PropType<CoverageLabels>,
     required: true,
   },
-});
+})
 
 const emit = defineEmits<{
-  (event: "toggle", item: TranslationTreeEntry): void;
-  (event: "navigate", link: string): void;
-}>();
+  (event: 'toggle', item: TranslationTreeEntry): void
+  (event: 'navigate', link: string): void
+}>()
 </script>
 
 <template>

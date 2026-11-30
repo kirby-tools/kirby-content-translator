@@ -1,7 +1,7 @@
-import type { KirbyFieldProps, PanelLanguageInfo } from "kirby-types";
-import type { ModelBatchOutcome } from "../translation/batch";
-import type { BatchCandidate } from "../translation/batch-plan";
-import type { KirbyTagRules, TranslationStrategy } from "../translation/types";
+import type { KirbyFieldProps, PanelLanguageInfo } from 'kirby-types'
+import type { ModelBatchOutcome } from '../translation/batch'
+import type { BatchCandidate } from '../translation/batch-plan'
+import type { KirbyTagRules, TranslationStrategy } from '../translation/types'
 import type {
   BatchStatusResponse,
   BatchWriteResponse,
@@ -10,88 +10,78 @@ import type {
   PluginContextResponse,
   StrategyName,
   TranslatorOptions,
-} from "../types";
-import { createGlobalState, useContent, usePanel } from "kirbyuse";
-import pAll from "p-all";
-import { ref } from "vue";
+} from '../types'
+import { createGlobalState, useContent, usePanel } from 'kirbyuse'
+import pAll from 'p-all'
+import { ref } from 'vue'
 import {
   BATCH_STATUS_API_ROUTE,
   BATCH_WRITE_API_ROUTE,
   CASCADE_API_ROUTE,
   DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
-} from "../constants";
-import { translateContent, translateTitle } from "../translation";
-import { runBatchTranslation } from "../translation/batch";
-import { planBatchRun } from "../translation/batch-plan";
-import { planImport, planSingleTranslation } from "../translation/plan";
-import { fieldLabel, shouldReportBatchOutcome } from "../translation/report";
-import {
-  mergeTranslationResults,
-  reportRejections,
-} from "../translation/result";
-import { filterEligibleContent, isEligibleField } from "../utils/filter";
-import { translatePlural } from "../utils/i18n";
-import {
-  isFileModelPath,
-  isSiteModelPath,
-  isUserModelPath,
-} from "../utils/model-path";
-import { createStrategy, resolveStrategyReadiness } from "../utils/strategy";
-import {
-  resolveKirbyTagRules,
-  resolveTranslatorConfig,
-} from "../utils/translator-config";
-import { useModel } from "./model";
-import { useTranslationNotifications } from "./notifications";
+} from '../constants'
+import { translateContent, translateTitle } from '../translation'
+import { runBatchTranslation } from '../translation/batch'
+import { planBatchRun } from '../translation/batch-plan'
+import { planImport, planSingleTranslation } from '../translation/plan'
+import { fieldLabel, shouldReportBatchOutcome } from '../translation/report'
+import { mergeTranslationResults, reportRejections } from '../translation/result'
+import { filterEligibleContent, isEligibleField } from '../utils/filter'
+import { translatePlural } from '../utils/i18n'
+import { isFileModelPath, isSiteModelPath, isUserModelPath } from '../utils/model-path'
+import { createStrategy, resolveStrategyReadiness } from '../utils/strategy'
+import { resolveKirbyTagRules, resolveTranslatorConfig } from '../utils/translator-config'
+import { useModel } from './model'
+import { useTranslationNotifications } from './notifications'
 
 export const useTranslationState = createGlobalState(() => {
-  const isTranslating = ref(false);
+  const isTranslating = ref(false)
 
   return {
     isTranslating,
-  };
-});
+  }
+})
 
 export function useContentTranslator() {
-  const panel = usePanel();
+  const panel = usePanel()
   const {
     currentContent,
     isEditable: isContentEditable,
     modelPath,
     update: updateContent,
-  } = useContent();
-  const { getModelData } = useModel();
-  const { isTranslating } = useTranslationState();
+  } = useContent()
+  const { getModelData } = useModel()
+  const { isTranslating } = useTranslationState()
   const {
     notifyProgress,
     notifyViewChanged,
     notifyTranslationResult,
     notifyBatchTranslationResult,
     openBatchReport,
-  } = useTranslationNotifications();
+  } = useTranslationNotifications()
 
   // #region Configuration state
-  const isImportEnabled = ref<boolean>();
-  const importFrom = ref<string>();
-  const isBatchTranslationEnabled = ref<boolean>();
-  const isTitleTranslationEnabled = ref<boolean>();
-  const isSlugTranslationEnabled = ref<boolean>();
-  const fieldTypes = ref<string[]>([]);
-  const includeFields = ref<string[]>([]);
-  const excludeFields = ref<string[]>([]);
-  const kirbyTags = ref<KirbyTagRules>({ types: [], attributes: {} });
-  const strategyName = ref<StrategyName>("deepl");
-  const systemPrompt = ref<string>();
-  const hasCascade = ref(false);
+  const isImportEnabled = ref<boolean>()
+  const importFrom = ref<string>()
+  const isBatchTranslationEnabled = ref<boolean>()
+  const isTitleTranslationEnabled = ref<boolean>()
+  const isSlugTranslationEnabled = ref<boolean>()
+  const fieldTypes = ref<string[]>([])
+  const includeFields = ref<string[]>([])
+  const excludeFields = ref<string[]>([])
+  const kirbyTags = ref<KirbyTagRules>({ types: [], attributes: {} })
+  const strategyName = ref<StrategyName>('deepl')
+  const systemPrompt = ref<string>()
+  const hasCascade = ref(false)
   // #endregion
 
   // #region Runtime state
-  const fields = ref<Record<string, KirbyFieldProps>>();
-  const config = ref<PluginConfig>();
-  const homePageId = ref<string>();
-  const errorPageId = ref<string>();
-  const hasAnyStrategy = ref(false);
-  const missingStrategyMessage = ref<string>();
+  const fields = ref<Record<string, KirbyFieldProps>>()
+  const config = ref<PluginConfig>()
+  const homePageId = ref<string>()
+  const errorPageId = ref<string>()
+  const hasAnyStrategy = ref(false)
+  const missingStrategyMessage = ref<string>()
 
   // #endregion
 
@@ -100,56 +90,49 @@ export function useContentTranslator() {
    * the usable strategies are known – resolving them asks Kirby Copilot for its
    * configuration.
    */
-  async function initializeConfig(
-    context: PluginContextResponse,
-    options: TranslatorOptions = {},
-  ) {
-    const resolvedConfig = resolveTranslatorConfig(context.config, options);
-    isImportEnabled.value = resolvedConfig.isImportEnabled;
-    importFrom.value = resolvedConfig.importFrom;
-    isBatchTranslationEnabled.value = resolvedConfig.isBatchTranslationEnabled;
-    isTitleTranslationEnabled.value = resolvedConfig.isTitleTranslationEnabled;
-    isSlugTranslationEnabled.value = resolvedConfig.isSlugTranslationEnabled;
-    fieldTypes.value = resolvedConfig.fieldTypes;
-    includeFields.value = resolvedConfig.includeFields;
-    excludeFields.value = resolvedConfig.excludeFields;
-    kirbyTags.value = resolveKirbyTagRules(context, resolvedConfig);
-    systemPrompt.value = resolvedConfig.systemPrompt;
-    hasCascade.value = resolvedConfig.hasCascade;
+  async function initializeConfig(context: PluginContextResponse, options: TranslatorOptions = {}) {
+    const resolvedConfig = resolveTranslatorConfig(context.config, options)
+    isImportEnabled.value = resolvedConfig.isImportEnabled
+    importFrom.value = resolvedConfig.importFrom
+    isBatchTranslationEnabled.value = resolvedConfig.isBatchTranslationEnabled
+    isTitleTranslationEnabled.value = resolvedConfig.isTitleTranslationEnabled
+    isSlugTranslationEnabled.value = resolvedConfig.isSlugTranslationEnabled
+    fieldTypes.value = resolvedConfig.fieldTypes
+    includeFields.value = resolvedConfig.includeFields
+    excludeFields.value = resolvedConfig.excludeFields
+    kirbyTags.value = resolveKirbyTagRules(context, resolvedConfig)
+    systemPrompt.value = resolvedConfig.systemPrompt
+    hasCascade.value = resolvedConfig.hasCascade
 
-    config.value = context.config;
-    homePageId.value = context.homePageId;
-    errorPageId.value = context.errorPageId;
+    config.value = context.config
+    homePageId.value = context.homePageId
+    errorPageId.value = context.errorPageId
 
-    const strategyReadiness = await resolveStrategyReadiness(context.config);
-    hasAnyStrategy.value = strategyReadiness.hasAnyStrategy;
-    missingStrategyMessage.value = strategyReadiness.missingStrategyMessage;
+    const strategyReadiness = await resolveStrategyReadiness(context.config)
+    hasAnyStrategy.value = strategyReadiness.hasAnyStrategy
+    missingStrategyMessage.value = strategyReadiness.missingStrategyMessage
   }
 
   async function hasResolvedBlueprint(path: string) {
-    if (fields.value && Object.keys(fields.value).length > 0) return true;
+    if (fields.value && Object.keys(fields.value).length > 0) return true
 
     // Kirby falls back to the `default` blueprint when the template's own is
     // missing. A blueprint of the template's own without fields is a title-only
     // model, whatever keys an earlier template left in its content.
     const { template, blueprint } = await panel.api.get<{
-      template?: string | null;
-      blueprint: { name: string };
-    }>(path, { select: "template,blueprint" }, { silent: true });
+      template?: string | null
+      blueprint: { name: string }
+    }>(path, { select: 'template,blueprint' }, { silent: true })
     const isBlueprintMissing =
-      Boolean(template) &&
-      template !== "default" &&
-      blueprint.name.endsWith("/default");
-    if (!isBlueprintMissing) return true;
+      Boolean(template) && template !== 'default' && blueprint.name.endsWith('/default')
+    if (!isBlueprintMissing) return true
 
     console.error(
       `No blueprint fields could be resolved for "${path}". Check that the model's blueprint exists and that its filename matches the template exactly, including case.`,
-    );
-    panel.notification.error(
-      panel.t("johannschopplich.content-translator.error.unresolvedFields"),
-    );
+    )
+    panel.notification.error(panel.t('johannschopplich.content-translator.error.unresolvedFields'))
 
-    return false;
+    return false
   }
 
   /**
@@ -163,38 +146,32 @@ export function useContentTranslator() {
         includeFields: includeFields.value,
         excludeFields: excludeFields.value,
       }),
-    );
+    )
   }
 
   function describeNothingToTranslate() {
     return hasEligibleFields()
-      ? panel.t(
-          "johannschopplich.content-translator.notification.nothingToTranslate",
-        )
-      : panel.t(
-          "johannschopplich.content-translator.notification.noEligibleFields",
-          { fieldTypes: fieldTypes.value.join(", ") },
-        );
+      ? panel.t('johannschopplich.content-translator.notification.nothingToTranslate')
+      : panel.t('johannschopplich.content-translator.notification.noEligibleFields', {
+          fieldTypes: fieldTypes.value.join(', '),
+        })
   }
 
   function labelHostField(fieldKey: string | undefined) {
-    return fieldLabel(fieldKey, { fields: fields.value, t: panel.t });
+    return fieldLabel(fieldKey, { fields: fields.value, t: panel.t })
   }
 
-  function labelModelField(
-    fieldKey: string | undefined,
-    outcome: ModelBatchOutcome,
-  ) {
-    return fieldLabel(fieldKey, { fields: outcome.model.fields, t: panel.t });
+  function labelModelField(fieldKey: string | undefined, outcome: ModelBatchOutcome) {
+    return fieldLabel(fieldKey, { fields: outcome.model.fields, t: panel.t })
   }
 
   function notifyBatchProgress(current: number, total: number) {
     notifyProgress(
-      panel.t(
-        "johannschopplich.content-translator.notification.batchTranslating",
-        { current, total },
-      ),
-    );
+      panel.t('johannschopplich.content-translator.notification.batchTranslating', {
+        current,
+        total,
+      }),
+    )
   }
 
   /**
@@ -208,19 +185,16 @@ export function useContentTranslator() {
     targetLanguage: PanelLanguageInfo,
     sourceLanguage?: PanelLanguageInfo,
   ) {
-    if (!(await hasResolvedBlueprint(path))) return;
+    if (!(await hasResolvedBlueprint(path))) return
 
-    const { id, title, content } = await getModelData(
-      path,
-      sourceLanguage?.code,
-    );
+    const { id, title, content } = await getModelData(path, sourceLanguage?.code)
 
     const eligibleContent = filterEligibleContent(content, {
       fields: fields.value!,
       fieldTypes: fieldTypes.value,
       includeFields: includeFields.value,
       excludeFields: excludeFields.value,
-    });
+    })
 
     const plan = planImport({
       isHomePage: id === homePageId.value,
@@ -231,60 +205,44 @@ export function useContentTranslator() {
       isTitleTranslationEnabled: isTitleTranslationEnabled.value === true,
       isSlugTranslationEnabled: isSlugTranslationEnabled.value === true,
       isCurrentLanguageDefault: targetLanguage.default === true,
-    });
+    })
 
     // Checked before the first write, so an import that stops has written
     // nothing.
     if (!isViewOpen(path, targetLanguage.code)) {
-      notifyViewChanged();
-      return;
+      notifyViewChanged()
+      return
     }
 
-    const hasEligibleContent = Object.keys(eligibleContent).length > 0;
+    const hasEligibleContent = Object.keys(eligibleContent).length > 0
 
-    if (
-      !hasEligibleContent &&
-      !plan.shouldPatchTitle &&
-      !plan.shouldPatchSlug
-    ) {
+    if (!hasEligibleContent && !plan.shouldPatchTitle && !plan.shouldPatchSlug) {
       panel.notification.open({
-        message: panel.t(
-          "johannschopplich.content-translator.notification.nothingToImport",
-        ),
-        icon: "info",
-        theme: "info",
-      });
-      return;
+        message: panel.t('johannschopplich.content-translator.notification.nothingToImport'),
+        icon: 'info',
+        theme: 'info',
+      })
+      return
     }
 
     if (!(await updateContent(eligibleContent))) {
-      panel.notification.close();
-      return;
+      panel.notification.close()
+      return
     }
 
     if (plan.shouldPatchTitle) {
-      await panel.api.patch(
-        `${path}/title`,
-        { title },
-        { language: targetLanguage.code },
-      );
+      await panel.api.patch(`${path}/title`, { title }, { language: targetLanguage.code })
     }
     if (plan.shouldPatchSlug) {
       // Kirby sanitizes the slug with the slug rules of the language the
       // request names.
-      await panel.api.patch(
-        `${path}/slug`,
-        { slug: title },
-        { language: targetLanguage.code },
-      );
+      await panel.api.patch(`${path}/slug`, { slug: title }, { language: targetLanguage.code })
     }
     if (plan.shouldPatchTitle || plan.shouldPatchSlug) {
-      await panel.view.reload();
+      await panel.view.reload()
     }
 
-    panel.notification.success(
-      panel.t("johannschopplich.content-translator.notification.imported"),
-    );
+    panel.notification.success(panel.t('johannschopplich.content-translator.notification.imported'))
   }
 
   /**
@@ -297,30 +255,26 @@ export function useContentTranslator() {
     targetLanguage: PanelLanguageInfo,
     sourceLanguage?: PanelLanguageInfo,
   ) {
-    if (panel.view.isLoading || isTranslating.value) return;
-    if (!(await hasResolvedBlueprint(path))) return;
+    if (panel.view.isLoading || isTranslating.value) return
+    if (!(await hasResolvedBlueprint(path))) return
 
     if (!isViewOpen(path, targetLanguage.code)) {
-      notifyViewChanged();
-      return;
+      notifyViewChanged()
+      return
     }
 
     // Kirby's preview view titles itself "… | Preview".
-    const title: string | undefined = currentContent.value.title || undefined;
-    const id: string = panel.view.props.id;
-    panel.view.isLoading = true;
-    isTranslating.value = true;
+    const title: string | undefined = currentContent.value.title || undefined
+    const id: string = panel.view.props.id
+    panel.view.isLoading = true
+    isTranslating.value = true
 
-    notifyProgress(
-      panel.t("johannschopplich.content-translator.notification.translating"),
-    );
+    notifyProgress(panel.t('johannschopplich.content-translator.notification.translating'))
 
     try {
-      const contentCopy: Record<string, unknown> = JSON.parse(
-        JSON.stringify(currentContent.value),
-      );
+      const contentCopy: Record<string, unknown> = JSON.parse(JSON.stringify(currentContent.value))
 
-      const strategy = createStrategy(strategyName.value, systemPrompt.value);
+      const strategy = createStrategy(strategyName.value, systemPrompt.value)
 
       const contentResult = await translateContent(contentCopy, {
         strategy,
@@ -331,27 +285,27 @@ export function useContentTranslator() {
         excludeFields: excludeFields.value,
         kirbyTags: kirbyTags.value,
         fields: fields.value!,
-      });
+      })
 
       // Reported before the content is written, because everything from here
       // to the notification can throw and would take the rejections with it.
-      reportRejections(contentResult, targetLanguage);
+      reportRejections(contentResult, targetLanguage)
 
       // Checked before the first write, so a run that stops has written
       // nothing.
       if (!isViewOpen(path, targetLanguage.code)) {
-        isTranslating.value = false;
-        panel.view.isLoading = false;
-        notifyViewChanged();
-        return;
+        isTranslating.value = false
+        panel.view.isLoading = false
+        notifyViewChanged()
+        return
       }
 
       // `false`: Kirby opened its lock dialog, or a newer save took over.
       if (!(await updateContent(contentCopy))) {
-        isTranslating.value = false;
-        panel.view.isLoading = false;
-        panel.notification.close();
-        return;
+        isTranslating.value = false
+        panel.view.isLoading = false
+        panel.notification.close()
+        return
       }
 
       const plan = planSingleTranslation({
@@ -364,24 +318,24 @@ export function useContentTranslator() {
         isSlugTranslationEnabled: isSlugTranslationEnabled.value === true,
         isTargetLanguageDefault: targetLanguage.default === true,
         hasTitle: Boolean(title),
-      });
+      })
 
-      const languageResults = [contentResult];
+      const languageResults = [contentResult]
 
       if (plan.shouldRequestTitleTranslation) {
         const translatedTitle = await translateTitle(
           // Non-null: the plan requests a title translation only when the content has one.
           title!,
           { strategy, targetLanguage, sourceLanguage },
-        );
-        languageResults.push(translatedTitle.result);
+        )
+        languageResults.push(translatedTitle.result)
 
         if (translatedTitle.text !== undefined && plan.shouldPatchTitle) {
           await panel.api.patch(
             `${path}/title`,
             { title: translatedTitle.text },
             { language: targetLanguage.code },
-          );
+          )
         }
 
         if (translatedTitle.text !== undefined && plan.shouldPatchSlug) {
@@ -391,84 +345,77 @@ export function useContentTranslator() {
             `${path}/slug`,
             { slug: translatedTitle.text },
             { language: targetLanguage.code },
-          );
+          )
         }
       }
 
       // A cascade that fails is reported only after the view reloaded: the
       // host's fields are in the form and its title is saved by now.
-      let cascadeOutcomes: ModelBatchOutcome[] = [];
-      let cascadeError: unknown;
+      let cascadeOutcomes: ModelBatchOutcome[] = []
+      let cascadeError: unknown
 
       try {
-        cascadeOutcomes = await translateCascade(
-          path,
-          targetLanguage,
-          strategy,
-        );
+        cascadeOutcomes = await translateCascade(path, targetLanguage, strategy)
       } catch (error) {
-        cascadeError = error;
+        cascadeError = error
       }
 
-      isTranslating.value = false;
+      isTranslating.value = false
 
       if (plan.shouldRequestTitleTranslation || cascadeOutcomes.length > 0) {
         // Reload will also end Panel loading state.
-        await panel.view.reload();
+        await panel.view.reload()
       } else {
-        panel.view.isLoading = false;
+        panel.view.isLoading = false
       }
 
-      if (cascadeError !== undefined) throw cascadeError;
+      if (cascadeError !== undefined) throw cascadeError
 
-      const hostResult = mergeTranslationResults(languageResults);
+      const hostResult = mergeTranslationResults(languageResults)
       const translatedCascadePaths = cascadeOutcomes.flatMap((outcome) =>
-        outcome.status === "saved" && outcome.result.translatedCount > 0
+        outcome.status === 'saved' && outcome.result.translatedCount > 0
           ? [outcome.model.path]
           : [],
-      );
+      )
 
       const notifyHostResult = () => {
         if (translatedCascadePaths.length === 0) {
           notifyTranslationResult(hostResult, {
-            successMessage: panel.t(
-              "johannschopplich.content-translator.notification.translated",
-            ),
+            successMessage: panel.t('johannschopplich.content-translator.notification.translated'),
             nothingToTranslateMessage: describeNothingToTranslate(),
             labelField: labelHostField,
-          });
+          })
         } else if (hostResult.translatableCount === 0) {
           // A host without text of its own, such as a page that only holds
           // modules, would otherwise report that there was nothing to translate.
           panel.notification.success(
-            panel.t(
-              "johannschopplich.content-translator.notification.translatedCascade",
-              { models: describeCascadeModels(translatedCascadePaths) },
-            ),
-          );
+            panel.t('johannschopplich.content-translator.notification.translatedCascade', {
+              models: describeCascadeModels(translatedCascadePaths),
+            }),
+          )
         } else {
           notifyTranslationResult(hostResult, {
             successMessage: panel.t(
-              "johannschopplich.content-translator.notification.translatedWithCascade",
+              'johannschopplich.content-translator.notification.translatedWithCascade',
               { models: describeCascadeModels(translatedCascadePaths) },
             ),
             nothingToTranslateMessage: describeNothingToTranslate(),
             labelField: labelHostField,
-          });
+          })
         }
-      };
+      }
 
       // The notification speaks for the host only, whose fields it can name,
       // so every cascaded model that kept a source text is reported too.
       const hasCascadeReport = cascadeOutcomes.some(
         (outcome) =>
           shouldReportBatchOutcome(outcome) ||
-          (outcome.status === "saved" && outcome.result.rejections.length > 0),
-      );
+          (outcome.status === 'saved' && outcome.result.rejections.length > 0),
+      )
 
       if (!hasCascadeReport) {
-        notifyHostResult();
-        return;
+        notifyHostResult()
+        return
       }
 
       // Kirby closes every notification when a dialog opens, so the host's
@@ -476,15 +423,14 @@ export function useContentTranslator() {
       openBatchReport(cascadeOutcomes, {
         labelOutcome: (outcome) => outcome.model.title,
         labelField: labelModelField,
-        messageKey:
-          "johannschopplich.content-translator.batchReport.cascadeMessage",
+        messageKey: 'johannschopplich.content-translator.batchReport.cascadeMessage',
         onClose: notifyHostResult,
-      });
+      })
     } catch (error) {
-      isTranslating.value = false;
-      panel.view.isLoading = false;
-      console.error("Failed to translate content:", error);
-      panel.notification.error((error as Error).message);
+      isTranslating.value = false
+      panel.view.isLoading = false
+      console.error('Failed to translate content:', error)
+      panel.notification.error((error as Error).message)
     }
   }
 
@@ -492,52 +438,48 @@ export function useContentTranslator() {
    * Translates the model at `path`, taken when the editor starts the
    * translation, into the selected languages and saves each translation.
    */
-  async function batchTranslateModelContent(
-    path: string,
-    selectedLanguages: PanelLanguageInfo[],
-  ) {
-    if (panel.view.isLoading || isTranslating.value) return;
-    if (!(await hasResolvedBlueprint(path))) return;
+  async function batchTranslateModelContent(path: string, selectedLanguages: PanelLanguageInfo[]) {
+    if (panel.view.isLoading || isTranslating.value) return
+    if (!(await hasResolvedBlueprint(path))) return
 
     // The run names every language it reads or writes, so the language the view
     // is open in does not matter.
     if (modelPath.value !== path) {
-      notifyViewChanged();
-      return;
+      notifyViewChanged()
+      return
     }
 
     // Files and users have no built-in title.
-    const title: string | undefined =
-      currentContent.value.title || panel.view.title;
-    panel.view.isLoading = true;
-    isTranslating.value = true;
+    const title: string | undefined = currentContent.value.title || panel.view.title
+    panel.view.isLoading = true
+    isTranslating.value = true
 
     try {
-      const defaultLanguageData = await getModelData(path);
-      const batchStatus = await fetchBatchStatus(path);
+      const defaultLanguageData = await getModelData(path)
+      const batchStatus = await fetchBatchStatus(path)
 
       // Nothing is translated that could not be saved: Kirby refuses the write
       // without the update permission, and refuses every language while
       // another user edits one of them.
       if (!batchStatus.isUpdateAllowed || batchStatus.lockedBy !== null) {
-        isTranslating.value = false;
-        panel.view.isLoading = false;
+        isTranslating.value = false
+        panel.view.isLoading = false
 
         if (!batchStatus.isUpdateAllowed) {
           panel.notification.error(
-            panel.t("johannschopplich.content-translator.error.batchForbidden"),
-          );
+            panel.t('johannschopplich.content-translator.error.batchForbidden'),
+          )
         } else {
           panel.notification.info(
-            panel.t("johannschopplich.content-translator.error.batchLocked", {
+            panel.t('johannschopplich.content-translator.error.batchLocked', {
               user: batchStatus.lockedBy,
             }),
-          );
+          )
         }
-        return;
+        return
       }
 
-      const strategy = createStrategy(strategyName.value, systemPrompt.value);
+      const strategy = createStrategy(strategyName.value, systemPrompt.value)
 
       const outcomes = await translateAndSave(
         path,
@@ -552,49 +494,47 @@ export function useContentTranslator() {
         },
         selectedLanguages,
         { strategy, onProgress: notifyBatchProgress },
-      );
-      const hasCascadedModel = outcomes.some(
-        ({ model }) => model.path !== path,
-      );
+      )
+      const hasCascadedModel = outcomes.some(({ model }) => model.path !== path)
       const labelOutcome = (outcome: ModelBatchOutcome) =>
         hasCascadedModel
           ? `${outcome.model.title} – ${outcome.language.name}`
-          : outcome.language.name;
+          : outcome.language.name
 
-      const hasReport = outcomes.some(shouldReportBatchOutcome);
+      const hasReport = outcomes.some(shouldReportBatchOutcome)
 
       if (!hasReport) {
         notifyBatchTranslationResult(outcomes, {
           labelOutcome,
           labelField: labelModelField,
           successMessage: panel.t(
-            "johannschopplich.content-translator.notification.batchTranslated",
+            'johannschopplich.content-translator.notification.batchTranslated',
           ),
           nothingToTranslateMessage: describeNothingToTranslate(),
-        });
+        })
       }
 
-      isTranslating.value = false;
+      isTranslating.value = false
       // Reload will also end Panel loading state.
-      await panel.view.reload();
+      await panel.view.reload()
 
       if (hasReport) {
         // Opened after the reload, so the saved languages are on screen before
         // the dialog covers them.
-        panel.notification.close();
+        panel.notification.close()
         openBatchReport(outcomes, {
           labelOutcome,
           labelField: labelModelField,
           messageKey: hasCascadedModel
-            ? "johannschopplich.content-translator.batchReport.cascadeMessage"
-            : "johannschopplich.content-translator.batchReport.message",
-        });
+            ? 'johannschopplich.content-translator.batchReport.cascadeMessage'
+            : 'johannschopplich.content-translator.batchReport.message',
+        })
       }
     } catch (error) {
-      isTranslating.value = false;
-      panel.view.isLoading = false;
-      console.error("Failed to batch translate content:", error);
-      panel.notification.error((error as Error).message);
+      isTranslating.value = false
+      panel.view.isLoading = false
+      console.error('Failed to batch translate content:', error)
+      panel.notification.error((error as Error).message)
     }
   }
 
@@ -611,14 +551,12 @@ export function useContentTranslator() {
       strategy,
       onProgress,
     }: {
-      strategy: TranslationStrategy;
-      onProgress?: (completed: number, total: number) => void;
+      strategy: TranslationStrategy
+      onProgress?: (completed: number, total: number) => void
     },
   ) {
-    const sourceLanguage = panel.languages.find(
-      (language) => language.default,
-    )!;
-    const globalConfig = resolveTranslatorConfig(config.value!);
+    const sourceLanguage = panel.languages.find((language) => language.default)!
+    const globalConfig = resolveTranslatorConfig(config.value!)
     const models = planBatchRun(
       host,
       hasCascade.value ? await getCascadeCandidates(hostPath) : [],
@@ -638,19 +576,18 @@ export function useContentTranslator() {
           excludeFields: globalConfig.excludeFields,
         },
       },
-    );
+    )
 
     return await runBatchTranslation(models, {
       sourceLanguage,
       strategy,
-      concurrency:
-        config.value?.batchConcurrency ?? DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
+      concurrency: config.value?.batchConcurrency ?? DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
       write: (request) =>
         panel.api.post<BatchWriteResponse>(BATCH_WRITE_API_ROUTE, request, {
           silent: true,
         }),
       onProgress,
-    });
+    })
   }
 
   /**
@@ -663,28 +600,20 @@ export function useContentTranslator() {
     targetLanguage: PanelLanguageInfo,
     strategy: TranslationStrategy,
   ) {
-    if (!hasCascade.value || targetLanguage.default) return [];
+    if (!hasCascade.value || targetLanguage.default) return []
 
     return await translateAndSave(hostPath, undefined, [targetLanguage], {
       strategy,
       onProgress: notifyBatchProgress,
-    });
+    })
   }
 
   function fetchBatchStatus(path: string) {
-    return panel.api.get<BatchStatusResponse>(
-      BATCH_STATUS_API_ROUTE,
-      { path },
-      { silent: true },
-    );
+    return panel.api.get<BatchStatusResponse>(BATCH_STATUS_API_ROUTE, { path }, { silent: true })
   }
 
   function fetchCascade(path: string) {
-    return panel.api.get<CascadeModelResponse[]>(
-      CASCADE_API_ROUTE,
-      { path },
-      { silent: true },
-    );
+    return panel.api.get<CascadeModelResponse[]>(CASCADE_API_ROUTE, { path }, { silent: true })
   }
 
   /**
@@ -692,27 +621,27 @@ export function useContentTranslator() {
    * run, or returns nothing without a cascaded model.
    */
   async function getCascadeHelp(path: string) {
-    if (!hasCascade.value) return;
+    if (!hasCascade.value) return
 
-    let cascade: CascadeModelResponse[];
+    let cascade: CascadeModelResponse[]
 
     // The help is optional, so a failed request must not keep the dialog from
     // opening. The run requests the cascade again and reports the error.
     try {
-      cascade = await fetchCascade(path);
+      cascade = await fetchCascade(path)
     } catch (error) {
-      console.error("Failed to load the cascade:", error);
-      return;
+      console.error('Failed to load the cascade:', error)
+      return
     }
 
-    if (cascade.length === 0) return;
+    if (cascade.length === 0) return
 
     return translatePlural(
       panel.t,
-      "johannschopplich.content-translator.dialog.cascadeHelp",
+      'johannschopplich.content-translator.dialog.cascadeHelp',
       { models: describeCascadeModels(cascade.map((model) => model.path)) },
       cascade.length,
-    );
+    )
   }
 
   /**
@@ -720,12 +649,9 @@ export function useContentTranslator() {
    * in "3 pages and 2 files".
    */
   function describeCascadeModels(paths: string[]) {
-    const fileCount = paths.filter(isFileModelPath).length;
-    const pageCount = paths.length - fileCount;
-    const countLabels = [
-      ["pages", pageCount] as const,
-      ["files", fileCount] as const,
-    ]
+    const fileCount = paths.filter(isFileModelPath).length
+    const pageCount = paths.length - fileCount
+    const countLabels = [['pages', pageCount] as const, ['files', fileCount] as const]
       .filter(([, count]) => count > 0)
       .map(([key, count]) =>
         translatePlural(
@@ -734,24 +660,22 @@ export function useContentTranslator() {
           { count },
           count,
         ),
-      );
+      )
 
     return countLabels.length === 2
-      ? panel.t("johannschopplich.content-translator.cascade.and", {
+      ? panel.t('johannschopplich.content-translator.cascade.and', {
           first: countLabels[0],
           second: countLabels[1],
         })
-      : (countLabels[0] ?? "");
+      : (countLabels[0] ?? '')
   }
 
-  async function getCascadeCandidates(
-    hostPath: string,
-  ): Promise<BatchCandidate[]> {
-    const cascade = await fetchCascade(hostPath);
+  async function getCascadeCandidates(hostPath: string): Promise<BatchCandidate[]> {
+    const cascade = await fetchCascade(hostPath)
 
     return await pAll(
       cascade.map(({ path, title, fields, status }) => async () => {
-        const defaultLanguageData = await getModelData(path);
+        const defaultLanguageData = await getModelData(path)
 
         return {
           path,
@@ -761,19 +685,17 @@ export function useContentTranslator() {
           defaultLanguageData,
           fields,
           status,
-        };
+        }
       }),
       {
-        concurrency:
-          config.value?.batchConcurrency ??
-          DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
+        concurrency: config.value?.batchConcurrency ?? DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
       },
-    );
+    )
   }
 
   /** `currentContent` and `updateContent` read and write the form of whichever view is open. */
   function isViewOpen(path: string, languageCode: string) {
-    return modelPath.value === path && panel.language.code === languageCode;
+    return modelPath.value === path && panel.language.code === languageCode
   }
 
   return {
@@ -792,5 +714,5 @@ export function useContentTranslator() {
     translateModelContent,
     batchTranslateModelContent,
     getCascadeHelp,
-  };
+  }
 }

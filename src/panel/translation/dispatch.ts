@@ -4,9 +4,9 @@ import type {
   TranslationStrategy,
   TranslationUnit,
   UnitTranslationResult,
-} from "./types";
-import { PLACEHOLDER_PATTERN } from "./kirby-text";
-import { isUntranslatable } from "./untranslatable";
+} from './types'
+import { PLACEHOLDER_PATTERN } from './kirby-text'
+import { isUntranslatable } from './untranslatable'
 
 /**
  * Sends only the units worth translating to the strategy, splicing source text
@@ -25,80 +25,80 @@ export async function translateUnits(
   strategy: TranslationStrategy,
   options: TranslationExecutionOptions,
 ): Promise<UnitTranslationResult> {
-  const texts = units.map((unit) => unit.text);
+  const texts = units.map((unit) => unit.text)
 
-  const translatableIndexes: number[] = [];
-  const translatableUnits: TranslationUnit[] = [];
+  const translatableIndexes: number[] = []
+  const translatableUnits: TranslationUnit[] = []
 
   for (const [index, unit] of units.entries()) {
     if (!isUntranslatable(unit.text)) {
-      translatableIndexes.push(index);
-      translatableUnits.push(unit);
+      translatableIndexes.push(index)
+      translatableUnits.push(unit)
     }
   }
 
   if (!translatableUnits.length) {
-    return { texts, translatableCount: 0, translatedCount: 0, rejections: [] };
+    return { texts, translatableCount: 0, translatedCount: 0, rejections: [] }
   }
 
-  const translations = await strategy.execute(translatableUnits, options);
+  const translations = await strategy.execute(translatableUnits, options)
 
-  const rejections: TranslationRejection[] = [];
-  let translatedCount = 0;
+  const rejections: TranslationRejection[] = []
+  let translatedCount = 0
 
   function reject(unit: TranslationUnit, reason: string, detail?: string) {
-    rejections.push({ fieldKey: unit.fieldKey, reason, detail });
+    rejections.push({ fieldKey: unit.fieldKey, reason, detail })
   }
 
   for (const [position, index] of translatableIndexes.entries()) {
-    const unit = translatableUnits[position]!;
-    const outcome = translations[position];
+    const unit = translatableUnits[position]!
+    const outcome = translations[position]
 
     // The PHP tier calls a `null` slot unanswered too, and `contract.json` pins
     // both tiers to the same name for it.
     if (outcome === undefined || outcome === null) {
-      reject(unit, "missing translation");
-      continue;
+      reject(unit, 'missing translation')
+      continue
     }
 
-    if (typeof outcome === "object") {
+    if (typeof outcome === 'object') {
       const detail =
         outcome.expectedIndexes && outcome.actualIndexes
           ? placeholderMismatchDetail(
-              outcome.expectedIndexes.join(","),
-              outcome.actualIndexes.join(","),
+              outcome.expectedIndexes.join(','),
+              outcome.actualIndexes.join(','),
             )
-          : undefined;
-      reject(unit, outcome.reason, detail);
-      continue;
+          : undefined
+      reject(unit, outcome.reason, detail)
+      continue
     }
 
-    if (typeof outcome !== "string") {
-      reject(unit, "non-string translation");
-      continue;
+    if (typeof outcome !== 'string') {
+      reject(unit, 'non-string translation')
+      continue
     }
 
     // `isUntranslatable` dropped the blank sources, so nothing that reaches a
     // strategy can legitimately come back blank.
     if (!outcome.trim()) {
-      reject(unit, "empty translation");
-      continue;
+      reject(unit, 'empty translation')
+      continue
     }
 
-    const expectedIndexes = placeholderIndexes(unit.text);
-    const actualIndexes = placeholderIndexes(outcome);
+    const expectedIndexes = placeholderIndexes(unit.text)
+    const actualIndexes = placeholderIndexes(outcome)
 
     if (expectedIndexes !== actualIndexes) {
       reject(
         unit,
-        "placeholder mismatch",
+        'placeholder mismatch',
         placeholderMismatchDetail(expectedIndexes, actualIndexes),
-      );
-      continue;
+      )
+      continue
     }
 
-    texts[index] = outcome;
-    translatedCount++;
+    texts[index] = outcome
+    translatedCount++
   }
 
   return {
@@ -106,11 +106,11 @@ export async function translateUnits(
     translatableCount: translatableUnits.length,
     translatedCount,
     rejections,
-  };
+  }
 }
 
 function placeholderMismatchDetail(expected: string, actual: string): string {
-  return `placeholder mismatch, expected ${expected || "none"}, got ${actual || "none"}`;
+  return `placeholder mismatch, expected ${expected || 'none'}, got ${actual || 'none'}`
 }
 
 /**
@@ -122,5 +122,5 @@ function placeholderIndexes(text: string): string {
   return [...text.matchAll(PLACEHOLDER_PATTERN)]
     .map((match) => Number(match[1]))
     .sort((a, b) => a - b)
-    .join(",");
+    .join(',')
 }

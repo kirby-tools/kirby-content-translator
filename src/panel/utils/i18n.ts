@@ -1,4 +1,4 @@
-import type { Translate } from "../types";
+import type { Translate } from '../types'
 
 /**
  * Resolves a Kirby plural translation (forms separated by ` | `) to the form
@@ -11,22 +11,19 @@ export function translatePlural(
   data: Record<string, unknown>,
   count: number,
 ) {
-  const stringValues: string[] = [];
+  const stringValues: string[] = []
   // Private-use stand-ins hold neither braces nor ` | `, which the template
   // would read as a placeholder or a form boundary.
   const dataWithStandIns = Object.fromEntries(
     Object.entries(data).map(([name, value]) => {
-      if (typeof value !== "string") return [name, value];
-      stringValues.push(value);
-      return [name, `${stringValues.length - 1}`];
+      if (typeof value !== 'string') return [name, value]
+      stringValues.push(value)
+      return [name, `${stringValues.length - 1}`]
     }),
-  );
+  )
 
-  const forms = t(key, dataWithStandIns).split(" | ");
-  const form = (count === 1 ? forms[0] : forms[1]) ?? forms[0]!;
+  const forms = t(key, dataWithStandIns).split(' | ')
+  const form = (count === 1 ? forms[0] : forms[1]) ?? forms[0]!
 
-  return form.replace(
-    /(\d+)/g,
-    (_, index: string) => stringValues[Number(index)]!,
-  );
+  return form.replace(/(\d+)/g, (_, index: string) => stringValues[Number(index)]!)
 }
