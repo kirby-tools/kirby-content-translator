@@ -1,12 +1,11 @@
-procs:
+tasks:
   kirbyup:
     cmd: [pnpm, kirbyup, dev, src/panel/index.ts]
     env:
       PLAYGROUND: 'true'
     autostart: true
   composer:
-    shell: composer dev
-    stop: SIGKILL
+    cmd: [composer, dev]
     env:
       PLAYGROUND: 'false'
     autostart: true

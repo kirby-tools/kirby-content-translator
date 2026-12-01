@@ -5,7 +5,7 @@
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "dev": "mprocs",
+    "dev": "dekit up && dekit attach",
     "build": "kirbyup src/panel/index.ts",
     "build:playground": "PLAYGROUND=true pnpm run build",
     "lint": "eslint .",
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
+    "@dekit/cli": "^0.10.3",
     "@kirby-tools/licensing": "^1.1.0",
     "@types/node": "^26.6.11",
     "@unocss/eslint-plugin": "^66.13.0",
@@ -33,7 +34,6 @@
     "kirby-types": "^2.0.0",
     "kirbyup": "^4.0.0",
     "kirbyuse": "^2.0.0",
-    "mprocs": "^0.9.6",
     "oxfmt": "^0.80.0",
     "p-all": "^5.0.1",
     "tinyexec": "^1.4.0",
