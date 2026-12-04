@@ -68,35 +68,34 @@ export function useTranslationDialogs() {
 
   async function openBatchTranslationDialog(
     help: string,
+    languages?: PanelLanguageInfo[],
   ): Promise<BatchTranslationDialogResult | undefined> {
     const { strategyName, strategyField } = await resolveStrategyField()
+    const offeredLanguages = languages ?? translationLanguages
+    const offeredCodes = offeredLanguages.map((language) => language.code)
 
     const result = await openFieldsDialog({
       submitButton: createTranslationSubmitButton({ t: panel.t }),
       fields: createBatchTranslationDialogFields({
         help,
         strategyField,
-        translationLanguages,
+        translationLanguages: offeredLanguages,
         t: panel.t,
       }),
       value: {
         strategyName,
-        languages: getValidStoredBatchLanguages(
-          translationLanguages.map((language) => language.code),
-        ),
+        languages: languages ? offeredCodes : getValidStoredBatchLanguages(offeredCodes),
       },
     })
 
     if (result?.languages?.length) {
-      storeBatchLanguagesPreference(result.languages)
+      if (!languages) storeBatchLanguagesPreference(result.languages)
       if (result.strategyName) {
         storeStrategyPreference(result.strategyName)
       }
       return {
         strategyName: result.strategyName ?? strategyName,
-        languages: translationLanguages.filter((language) =>
-          result.languages.includes(language.code),
-        ),
+        languages: offeredLanguages.filter((language) => result.languages.includes(language.code)),
       }
     }
   }

@@ -16,11 +16,17 @@ const props = defineProps({
     type: Object as PropType<CoverageLabels>,
     required: true,
   },
+  isSelecting: Boolean,
+  selectedIds: {
+    type: Object as PropType<Set<string>>,
+    required: true,
+  },
 })
 
 const emit = defineEmits<{
   (event: 'toggle', item: TranslationTreeEntry): void
   (event: 'navigate', link: string): void
+  (event: 'select', item: TranslationTreeEntry): void
 }>()
 
 const arrowIcon = computed(() => {
@@ -33,6 +39,21 @@ const descendantLabel = computed(() =>
 )
 
 const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !props.item.isOpen)
+
+// A page without empty fields of its own only leads to its children.
+const isSelectable = computed(() => props.item.missingLanguages.length > 0)
+const isSelected = computed(() => props.selectedIds.has(props.item.id))
+
+// Mirrors Kirby's own collections.
+function onFolderClick() {
+  if (!props.isSelecting) emit('navigate', props.item.link)
+  else if (isSelectable.value) emit('select', props.item)
+}
+
+function onLanguageClick(languageCode: string) {
+  if (props.isSelecting) emit('select', props.item)
+  else emit('navigate', `${props.item.link}?language=${languageCode}`)
+}
 </script>
 
 <template>
@@ -44,6 +65,7 @@ const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !p
         'kct-border-x-0 kct-border-b-0 kct-border-t kct-border-solid kct-border-[color:var(--color-border-dimmed)]'
       "
       :style="{ '--tree-level': level }"
+      :data-selected="isSelecting && isSelected"
     >
       <button
         class="k-tree-toggle"
@@ -54,7 +76,7 @@ const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !p
         <k-icon :type="arrowIcon" />
       </button>
 
-      <button class="k-tree-folder" type="button" @click="emit('navigate', item.link)">
+      <button class="k-tree-folder" type="button" @click="onFolderClick">
         <k-icon-frame :icon="item.icon ?? 'page'" />
         <span class="k-tree-folder-label">{{ item.label }}</span>
         <span
@@ -77,9 +99,19 @@ const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !p
           :key="lang.code"
           :text="lang.code.toUpperCase()"
           theme="light"
-          @click.stop="emit('navigate', `${item.link}?language=${lang.code}`)"
+          @click.stop="onLanguageClick(lang.code)"
         />
       </span>
+
+      <label v-if="isSelecting" class="k-item-options-checkbox">
+        <input
+          type="checkbox"
+          :checked="isSelected"
+          :disabled="!isSelectable"
+          :aria-label="item.label"
+          @change="emit('select', item)"
+        />
+      </label>
     </p>
 
     <ul v-if="item.hasChildren && item.isOpen && item.children" class="k-tree">
@@ -89,8 +121,11 @@ const hasCounter = computed(() => props.item.incompleteDescendantCount > 0 && !p
         :item="child"
         :level="level + 1"
         :labels="labels"
+        :is-selecting="isSelecting"
+        :selected-ids="selectedIds"
         @toggle="emit('toggle', $event)"
         @navigate="emit('navigate', $event)"
+        @select="emit('select', $event)"
       />
     </ul>
   </li>

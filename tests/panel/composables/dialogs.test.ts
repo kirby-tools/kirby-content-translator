@@ -107,4 +107,20 @@ describe('useTranslationDialogs', () => {
 
     expect(localStorage.getItem('kirby$content-translator$preferences$provider')).toBe('ai')
   })
+
+  it('openBatchTranslationDialog with languages selects all of them and leaves the stored selection alone', async () => {
+    const storedLanguagesKey = 'kirby$content-translator$preferences$batchLanguages'
+    const german = { code: 'de', name: 'Deutsch', default: false } as PanelLanguageInfo
+    localStorage.setItem(storedLanguagesKey, '["fr"]')
+    openFieldsDialog = vi.fn(async () => ({ languages: ['de'] }))
+
+    const result = await useTranslationDialogs().openBatchTranslationDialog('Help', [
+      german,
+      LANGUAGES[1]!,
+    ])
+
+    expect(openFieldsDialog.mock.calls[0]![0].value.languages).toEqual(['de', 'fr'])
+    expect(result?.languages).toEqual([german])
+    expect(localStorage.getItem(storedLanguagesKey)).toBe('["fr"]')
+  })
 })

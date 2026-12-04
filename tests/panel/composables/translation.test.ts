@@ -1,9 +1,9 @@
 import type { KirbyFieldProps, PanelLanguageInfo } from 'kirby-types'
 import type { Mock } from 'vitest'
 import type {
+  BatchCandidateResponse,
   BatchStatusResponse,
   BatchWriteResponse,
-  CascadeModelResponse,
   PluginConfig,
   PluginContextResponse,
   TranslatorOptions,
@@ -24,7 +24,7 @@ let modelData: {
   blueprint: { name: string }
 }
 let batchStatus: BatchStatusResponse
-let cascade: CascadeModelResponse[]
+let cascade: BatchCandidateResponse[]
 // Default-language data of the cascaded models, keyed by their path.
 let cascadeModelData: Record<
   string,
@@ -876,6 +876,107 @@ describe('useContentTranslator', () => {
     })
   })
 
+  describe('batch translation from the coverage dashboard', () => {
+    function coveragePages(statusById: Record<string, Partial<BatchStatusResponse>>) {
+      modelData.content = { text: 'Hello', teaser: 'Short' }
+      const get = panel.api.get.getMockImplementation()!
+      panel.api.get.mockImplementation(async (path: string, query?: Record<string, string>) => {
+        const id = query?.id
+        if (
+          path !== '__content-translator__/coverage-missing-fields' ||
+          !id ||
+          !(id in statusById)
+        ) {
+          return get(path, query)
+        }
+
+        return {
+          path: `pages/${id}`,
+          title: id,
+          fields: {
+            text: field({ type: 'text', name: 'text' }),
+            teaser: field({ type: 'text', name: 'teaser' }),
+          },
+          status: { ...batchStatus, ...statusById[id] },
+          missingFields: [
+            { language: 'fr', fields: ['teaser'], isTitleMissing: false, isSlugMissing: false },
+          ],
+        }
+      })
+    }
+
+    it('saves only the empty fields of each page and calls refresh instead of panel.view.reload', async () => {
+      coveragePages({ example: {}, contact: {} })
+      const refresh = vi.fn()
+      const translator = await createContentTranslator({}, { title: true })
+
+      await translator.batchTranslateFromCoverage(
+        ['example', 'contact'],
+        [SECONDARY_LANGUAGE],
+        refresh,
+      )
+
+      expect(batchWrite.mock.calls.map(([request]) => request)).toEqual([
+        {
+          path: 'pages/example',
+          language: 'fr',
+          content: { teaser: 'Short (translated)' },
+          title: undefined,
+          slug: undefined,
+        },
+        {
+          path: 'pages/contact',
+          language: 'fr',
+          content: { teaser: 'Short (translated)' },
+          title: undefined,
+          slug: undefined,
+        },
+      ])
+      expect(refresh).toHaveBeenCalledTimes(1)
+      expect(panel.view.reload).not.toHaveBeenCalled()
+      expect(panel.view.isLoading).toBe(false)
+    })
+
+    it.each([
+      [
+        'unsaved changes in the default language',
+        { languagesWithUnsavedChanges: ['en'] },
+        'unsavedDefaultLanguageChanges',
+      ],
+      ['no permission to update it', { isUpdateAllowed: false }, 'forbidden'],
+    ])('reports a page with %s and translates the others', async (_, status, reportKey) => {
+      coveragePages({ example: {}, contact: status })
+      const translator = await createContentTranslator()
+
+      await translator.batchTranslateFromCoverage(
+        ['example', 'contact'],
+        [SECONDARY_LANGUAGE],
+        vi.fn(),
+      )
+
+      expect(batchWrite).toHaveBeenCalledTimes(1)
+      expect(batchWrite).toHaveBeenCalledWith(expect.objectContaining({ path: 'pages/example' }))
+      expect(reportDialog().details).toEqual([
+        {
+          label: 'contact – Français',
+          message: [`johannschopplich.content-translator.batchReport.${reportKey}`],
+        },
+      ])
+    })
+
+    it('notifies coverage.nothingLeft when no selected page misses a field in the selected languages', async () => {
+      coveragePages({ example: {} })
+      const translator = await createContentTranslator()
+
+      await translator.batchTranslateFromCoverage(['example'], [THIRD_LANGUAGE], vi.fn())
+
+      expect(batchWrite).not.toHaveBeenCalled()
+      expect(lastNotification().message).toBe(
+        'johannschopplich.content-translator.coverage.nothingLeft',
+      )
+    })
+  })
+
   describe('cascade', () => {
     it('writes a cascaded model into the selected language under its own path', async () => {
       cascadeIntroPage()
@@ -1016,7 +1117,7 @@ describe('useContentTranslator', () => {
       ])
 
       expect(reportDialog().message).toBe(
-        'johannschopplich.content-translator.batchReport.cascadeMessage {"saved":2,"total":4}',
+        'johannschopplich.content-translator.batchReport.modelsMessage {"saved":2,"total":4}',
       )
     })
 

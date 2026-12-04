@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace JohannSchopplich\ContentTranslator;
 
+use Kirby\Cms\File;
 use Kirby\Cms\Language;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
@@ -12,6 +13,7 @@ use Kirby\Cms\Url;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Form;
 use Kirby\Toolkit\Str;
+use KirbyTools\Utils\FieldResolver;
 use Throwable;
 
 /**
@@ -25,6 +27,28 @@ use Throwable;
  */
 final class BatchTranslation
 {
+    /**
+     * @return array{path: string, title: string, fields: array, status: array}
+     */
+    public static function candidate(ModelWithContent $model): array
+    {
+        return [
+            'path' => self::path($model),
+            'title' => $model instanceof File ? $model->filename() : $model->title()->value(),
+            'fields' => FieldResolver::resolveModelFields($model),
+            'status' => self::status($model)
+        ];
+    }
+
+    /**
+     * Returns the Panel API path, such as `pages/notes+exploring`, which also
+     * tells a page file from a user file that shares its id.
+     */
+    public static function path(ModelWithContent $model): string
+    {
+        return ltrim($model->panel()->url(true), '/');
+    }
+
     /**
      * Reports the model's lock, permission, and unsaved-changes state before
      * anything is translated, so a refused, locked, or unsaved language costs

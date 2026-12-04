@@ -24,7 +24,7 @@ final class Cascade
      */
     public static function models(ModelWithContent $host): array
     {
-        $hostPath = self::path($host);
+        $hostPath = BatchTranslation::path($host);
         $models = [];
 
         foreach (self::queries($host) as $query) {
@@ -40,7 +40,7 @@ final class Cascade
                     continue;
                 }
 
-                $path = self::path($candidate);
+                $path = BatchTranslation::path($candidate);
 
                 if ($path === $hostPath) {
                     continue;
@@ -109,14 +109,5 @@ final class Cascade
         } catch (NotFoundException) {
             return false;
         }
-    }
-
-    /**
-     * Returns the Panel API path, such as `pages/notes+exploring`, which also
-     * tells a page file from a user file that shares its id.
-     */
-    private static function path(ModelWithContent $model): string
-    {
-        return ltrim($model->panel()->url(true), '/');
     }
 }

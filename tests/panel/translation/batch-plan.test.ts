@@ -2,7 +2,7 @@ import type { PanelLanguageInfo } from 'kirby-types'
 import type { BatchCandidate } from '../../../src/panel/translation/batch-plan'
 import type { BatchStatusResponse } from '../../../src/panel/types'
 import { describe, expect, it } from 'vitest'
-import { planBatchRun } from '../../../src/panel/translation/batch-plan'
+import { holdBackSavedModel, planBatchRun } from '../../../src/panel/translation/batch-plan'
 import { field } from '../utils'
 
 const GERMAN = { code: 'de', name: 'Deutsch' } as PanelLanguageInfo
@@ -60,6 +60,24 @@ describe('planBatchRun', () => {
           { language: FRENCH },
         ],
         settings: HOST_SETTINGS,
+      },
+    ])
+  })
+
+  it('gives each target of a host with missingFields the fields of its language, and plans no target for a language without an entry', () => {
+    const host = {
+      ...createCandidate('pages/notes'),
+      missingFields: [
+        { language: 'de', fields: ['text'], isTitleMissing: true, isSlugMissing: true },
+      ],
+    }
+
+    const models = planBatchRun(host, [], createPlanOptions())
+
+    expect(models[0]!.targets).toEqual([
+      {
+        language: GERMAN,
+        missingFields: { fields: ['text'], isTitleMissing: true, isSlugMissing: true },
       },
     ])
   })
@@ -128,6 +146,16 @@ describe('planBatchRun', () => {
     expect(models[1]!.settings.isTitleTranslationEnabled).toBe(false)
   })
 
+  it('never enables the title of a host with isTitleChangeAllowed false', () => {
+    const models = planBatchRun(
+      createCandidate('pages/notes', { isTitleChangeAllowed: false }),
+      [],
+      createPlanOptions(),
+    )
+
+    expect(models[0]!.settings.isTitleTranslationEnabled).toBe(false)
+  })
+
   it('holds back a cascaded model another user edits as locked in every language', () => {
     const models = planBatchRun(
       createCandidate('pages/notes'),
@@ -186,5 +214,13 @@ describe('planBatchRun', () => {
     )
 
     expect(models.map(({ path }) => path)).toEqual(['pages/notes+intro'])
+  })
+})
+
+describe('holdBackSavedModel', () => {
+  it('holds back a model the editor may not update as forbidden, even while it is locked', () => {
+    const { status } = createCandidate('pages/notes', { isUpdateAllowed: false, lockedBy: 'Ada' })
+
+    expect(holdBackSavedModel(status, 'en')).toEqual({ status: 'forbidden' })
   })
 })

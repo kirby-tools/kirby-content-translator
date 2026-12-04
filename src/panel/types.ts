@@ -58,13 +58,25 @@ export interface BatchStatusResponse {
   languagesWithUnsavedChanges: string[]
 }
 
-export interface CascadeModelResponse {
+export interface BatchCandidateResponse {
   /** Panel API path, such as `pages/notes+exploring`. */
   path: string
   /** Title of a page or filename of a file. */
   title: string
   fields: Record<string, KirbyFieldProps>
   status: BatchStatusResponse
+}
+
+export interface CoverageMissingFields {
+  language: string
+  fields: string[]
+  isTitleMissing: boolean
+  isSlugMissing: boolean
+}
+
+export interface CoverageMissingFieldsResponse extends BatchCandidateResponse {
+  /** One entry per secondary language with an empty field. */
+  missingFields: CoverageMissingFields[]
 }
 
 export interface BatchWriteRequest {
@@ -128,6 +140,9 @@ export interface CoverageLabels {
   pagesToTranslate: string
   allTranslated: string
   pagesIncomplete: (count: number) => string
+  select: string
+  translate: string
+  cancel: string
 }
 
 export interface TranslationTreeEntry {

@@ -1,9 +1,10 @@
 import type { PanelLanguageInfo } from 'kirby-types'
-import type { BatchStatusResponse } from '../types'
-import type { BatchModel, BatchModelSettings, HeldBackOutcome } from './batch'
+import type { BatchStatusResponse, CoverageMissingFields } from '../types'
+import type { BatchModel, BatchModelSettings, BatchTarget, HeldBackOutcome } from './batch'
 
 export interface BatchCandidate extends Omit<BatchModel, 'targets' | 'settings'> {
   status: BatchStatusResponse
+  missingFields?: CoverageMissingFields[]
 }
 
 /**
@@ -16,11 +17,13 @@ export function planBatchRun(
   {
     selectedLanguages,
     defaultLanguageCode,
+    hostHeldBackOutcome,
     settings,
     globalFieldLists,
   }: {
     selectedLanguages: PanelLanguageInfo[]
     defaultLanguageCode: string
+    hostHeldBackOutcome?: HeldBackOutcome
     settings: BatchModelSettings
     /**
      * The `includeFields` and `excludeFields` of the plugin config. A cascaded
@@ -33,53 +36,73 @@ export function planBatchRun(
   return [
     // The host is absent from a single-language translation, which leaves its
     // fields in the form for review.
-    ...(host ? [planModel(host, settings)] : []),
-    ...cascade.map((candidate) => {
-      const { status } = candidate
-      let heldBackOutcome: HeldBackOutcome | undefined
-
-      if (status.lockedBy !== null) {
-        heldBackOutcome = { status: 'locked', lockedBy: status.lockedBy }
-      } else if (status.languagesWithUnsavedChanges.includes(defaultLanguageCode)) {
-        // A cascaded model is translated from its saved default language, so
-        // unsaved changes there would be missing from every translation.
-        heldBackOutcome = {
-          status: 'unsavedChanges',
-          isDefaultLanguageUnsaved: true,
-        }
-      }
-
-      return planModel(
+    ...(host ? [planModel(host, settings, hostHeldBackOutcome)] : []),
+    ...cascade.map((candidate) =>
+      planModel(
         candidate,
         {
           ...settings,
           ...globalFieldLists,
-          isTitleTranslationEnabled:
-            settings.isTitleTranslationEnabled && status.isTitleChangeAllowed,
           isSlugTranslationEnabled: false,
         },
-        heldBackOutcome,
-      )
-    }),
+        holdBackSavedModel(candidate.status, defaultLanguageCode),
+      ),
+    ),
   ]
 
   function planModel(
-    { status, ...candidate }: BatchCandidate,
+    { status, missingFields, ...candidate }: BatchCandidate,
     modelSettings: BatchModelSettings,
     modelHeldBackOutcome?: HeldBackOutcome,
   ): BatchModel {
     return {
       ...candidate,
-      settings: modelSettings,
-      targets: selectedLanguages.map((language) => {
+      settings: {
+        ...modelSettings,
+        isTitleTranslationEnabled:
+          modelSettings.isTitleTranslationEnabled && status.isTitleChangeAllowed,
+      },
+      targets: selectedLanguages.flatMap((language): BatchTarget[] => {
+        const languageMissingFields = missingFields?.find(
+          (entry) => entry.language === language.code,
+        )
+        if (missingFields && !languageMissingFields) return []
+
         const heldBackOutcome =
           modelHeldBackOutcome ??
           (status.languagesWithUnsavedChanges.includes(language.code)
             ? ({ status: 'unsavedChanges' } as const)
             : undefined)
 
-        return heldBackOutcome ? { language, heldBackOutcome } : { language }
+        return [
+          {
+            language,
+            ...(heldBackOutcome && { heldBackOutcome }),
+            ...(languageMissingFields && {
+              missingFields: {
+                fields: languageMissingFields.fields,
+                isTitleMissing: languageMissingFields.isTitleMissing,
+                isSlugMissing: languageMissingFields.isSlugMissing,
+              },
+            }),
+          },
+        ]
       }),
     }
+  }
+}
+
+/**
+ * Holds back a model that cannot be saved, or whose translation from the saved
+ * default language would miss unsaved changes.
+ */
+export function holdBackSavedModel(
+  status: BatchStatusResponse,
+  defaultLanguageCode: string,
+): HeldBackOutcome | undefined {
+  if (!status.isUpdateAllowed) return { status: 'forbidden' }
+  if (status.lockedBy !== null) return { status: 'locked', lockedBy: status.lockedBy }
+  if (status.languagesWithUnsavedChanges.includes(defaultLanguageCode)) {
+    return { status: 'unsavedChanges', isDefaultLanguageUnsaved: true }
   }
 }

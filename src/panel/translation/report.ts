@@ -115,6 +115,10 @@ function describeBatchOutcome(
     return [reportLine('locked', { user: outcome.lockedBy })]
   }
 
+  if (outcome.status === 'forbidden') {
+    return [reportLine('forbidden')]
+  }
+
   if (outcome.status === 'notStarted') {
     return [reportLine('notStarted', { user: outcome.lockedBy })]
   }

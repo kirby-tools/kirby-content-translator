@@ -84,6 +84,7 @@ abstract class TranslationCoverageTestCase extends ApiRouteTestCase
                             ]],
                             ['code' => 'de', 'content' => [
                                 'title' => 'Teilweise',
+                                'slug' => 'teilweise',
                                 'text' => 'Deutscher Text',
                                 'tags' => '',
                             ]],

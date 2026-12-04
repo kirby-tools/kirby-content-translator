@@ -39,6 +39,7 @@ function createBatchModel(
   {
     targets = [{ language: GERMAN }, { language: FRENCH }] as BatchTarget[],
     isTitleTranslationEnabled = false,
+    isSlugTranslationEnabled = false,
   } = {},
 ): BatchModel {
   return {
@@ -55,7 +56,7 @@ function createBatchModel(
       excludeFields: [],
       kirbyTags: { types: [], attributes: {} },
       isTitleTranslationEnabled,
-      isSlugTranslationEnabled: false,
+      isSlugTranslationEnabled,
     },
   }
 }
@@ -165,6 +166,70 @@ describe('runBatchTranslation', () => {
       { model, language: FRENCH, status: 'saved' },
     ])
     expect(write.mock.calls.map(([{ language }]) => language)).toEqual(['fr'])
+  })
+
+  it('sends only the missingFields of a target and keeps a title the target holds', async () => {
+    const write = createWrite()
+    const model = {
+      ...createBatchModel('pages/notes', 'Notes', {
+        isTitleTranslationEnabled: true,
+        targets: [
+          {
+            language: GERMAN,
+            missingFields: { fields: ['teaser'], isTitleMissing: false, isSlugMissing: true },
+          },
+          {
+            language: FRENCH,
+            missingFields: {
+              fields: ['text', 'teaser'],
+              isTitleMissing: true,
+              isSlugMissing: true,
+            },
+          },
+        ],
+      }),
+      defaultLanguageData: {
+        id: 'notes',
+        title: 'Notes',
+        content: { text: 'Hello', teaser: 'Short' },
+      },
+      fields: {
+        text: field({ type: 'text', name: 'text' }),
+        teaser: field({ type: 'text', name: 'teaser' }),
+      },
+    }
+
+    await runBatchTranslation([model], createBatchOptions(write))
+
+    expect(write.mock.calls.map(([request]) => request)).toEqual([
+      { path: 'pages/notes', language: 'de', content: { teaser: 'Short (de)' } },
+      {
+        path: 'pages/notes',
+        language: 'fr',
+        content: { text: 'Hello (fr)', teaser: 'Short (fr)' },
+        title: 'Notes (fr)',
+      },
+    ])
+  })
+
+  it('keeps a slug the target holds while it fills the title', async () => {
+    const write = createWrite()
+    const model = createBatchModel('pages/notes', 'Notes', {
+      isTitleTranslationEnabled: true,
+      isSlugTranslationEnabled: true,
+      targets: [
+        {
+          language: FRENCH,
+          missingFields: { fields: ['text'], isTitleMissing: true, isSlugMissing: false },
+        },
+      ],
+    })
+
+    await runBatchTranslation([model], createBatchOptions(write))
+
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Notes (fr)', slug: undefined }),
+    )
   })
 
   it('opens onProgress at 0 and counts every target of every model in its total', async () => {

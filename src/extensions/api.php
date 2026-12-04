@@ -9,8 +9,8 @@ use JohannSchopplich\ContentTranslator\Translation\TranslationRejection;
 use JohannSchopplich\ContentTranslator\TranslationCoverage;
 use JohannSchopplich\ContentTranslator\Translator;
 use Kirby\Cms\App;
-use Kirby\Cms\File;
 use Kirby\Cms\Find;
+use Kirby\Cms\Pages;
 use Kirby\Exception\BadMethodCallException;
 use KirbyTools\Utils\FieldResolver;
 use KirbyTools\Utils\ModelResolver;
@@ -98,18 +98,22 @@ return [
             'action' => function () use ($kirby) {
                 $path = (string)$kirby->request()->query()->get('path');
 
-                $models = [];
+                return array_map(
+                    BatchTranslation::candidate(...),
+                    array_values(Cascade::models(Find::parent($path)))
+                );
+            }
+        ],
+        [
+            'pattern' => '__content-translator__/coverage-missing-fields',
+            'method' => 'GET',
+            'action' => function () use ($kirby) {
+                $page = Find::page((string)$kirby->request()->query()->get('id'));
 
-                foreach (Cascade::models(Find::parent($path)) as $modelPath => $model) {
-                    $models[] = [
-                        'path' => $modelPath,
-                        'title' => $model instanceof File ? $model->filename() : $model->title()->value(),
-                        'fields' => FieldResolver::resolveModelFields($model),
-                        'status' => BatchTranslation::status($model)
-                    ];
-                }
-
-                return $models;
+                return [
+                    ...BatchTranslation::candidate($page),
+                    'missingFields' => (new TranslationCoverage(new Pages([$page])))->pageMissingFields($page)
+                ];
             }
         ],
         [

@@ -1,5 +1,5 @@
 import type { KirbyFieldProps, PanelLanguageInfo, PanelModelData } from 'kirby-types'
-import type { BatchWriteRequest, BatchWriteResponse } from '../types'
+import type { BatchWriteRequest, BatchWriteResponse, CoverageMissingFields } from '../types'
 import type { ContentTranslationResult, KirbyTagRules, TranslationStrategy } from './types'
 import pAll from 'p-all'
 import { filterEligibleContent } from '../utils/filter'
@@ -26,15 +26,21 @@ export interface BatchModel {
 export interface BatchTarget {
   language: PanelLanguageInfo
   heldBackOutcome?: HeldBackOutcome
+  /**
+   * Present on a run from the coverage dashboard only, which translates these
+   * fields alone, the title only where it is missing, and the slug only where
+   * both are.
+   */
+  missingFields?: Omit<CoverageMissingFields, 'language'>
 }
 
 export type HeldBackOutcome =
   | {
       status: 'unsavedChanges'
-      /** Unsaved changes in the default language, which a cascaded model is translated from. */
       isDefaultLanguageUnsaved?: boolean
     }
   | { status: 'locked'; lockedBy: string }
+  | { status: 'forbidden' }
 
 export interface BatchModelSettings {
   fieldTypes: string[]
@@ -96,50 +102,63 @@ export async function runBatchTranslation(
   // remaining languages of its model instead: Kirby refuses every further
   // write to that model while the lock holds.
   return await pAll(
-    pairs.map(({ heldBackOutcome, ...pair }) => async (): Promise<ModelBatchOutcome> => {
-      if (heldBackOutcome) return { ...pair, ...heldBackOutcome }
+    pairs.map(
+      ({ heldBackOutcome, missingFields, ...pair }) =>
+        async (): Promise<ModelBatchOutcome> => {
+          if (heldBackOutcome) return { ...pair, ...heldBackOutcome }
 
-      const lockedBy = lockedByPath.get(pair.model.path)
+          const lockedBy = lockedByPath.get(pair.model.path)
 
-      if (lockedBy !== undefined) {
-        return { ...pair, status: 'notStarted', lockedBy }
-      }
+          if (lockedBy !== undefined) {
+            return { ...pair, status: 'notStarted', lockedBy }
+          }
 
-      try {
-        const outcome = await translatePair(pair)
-        if (outcome.status === 'locked') {
-          lockedByPath.set(pair.model.path, outcome.lockedBy)
-        }
-        return outcome
-      } catch (error) {
-        console.error(
-          `Failed to translate "${pair.model.path}" into "${pair.language.code}":`,
-          error,
-        )
-        return {
-          ...pair,
-          status: 'failed',
-          message: error instanceof Error ? error.message : String(error),
-        }
-      } finally {
-        onProgress?.(++completed, total)
-      }
-    }),
+          try {
+            const outcome = await translatePair(pair, missingFields)
+            if (outcome.status === 'locked') {
+              lockedByPath.set(pair.model.path, outcome.lockedBy)
+            }
+            return outcome
+          } catch (error) {
+            console.error(
+              `Failed to translate "${pair.model.path}" into "${pair.language.code}":`,
+              error,
+            )
+            return {
+              ...pair,
+              status: 'failed',
+              message: error instanceof Error ? error.message : String(error),
+            }
+          } finally {
+            onProgress?.(++completed, total)
+          }
+        },
+    ),
     { concurrency },
   )
 
   async function translatePair(
     pair: Pick<ModelBatchOutcome, 'model' | 'language'>,
+    missingFields: BatchTarget['missingFields'],
   ): Promise<ModelBatchOutcome> {
     const { model, language: targetLanguage } = pair
     const { settings } = model
 
-    const eligibleContent = filterEligibleContent(model.defaultLanguageData.content, {
+    let eligibleContent = filterEligibleContent(model.defaultLanguageData.content, {
       fields: model.fields,
       fieldTypes: settings.fieldTypes,
       includeFields: settings.includeFields,
       excludeFields: settings.excludeFields,
     })
+
+    if (missingFields) {
+      eligibleContent = Object.fromEntries(
+        Object.entries(eligibleContent).filter(([key]) => missingFields.fields.includes(key)),
+      )
+    }
+
+    const shouldTranslateTitle = missingFields?.isTitleMissing ?? true
+    const shouldTranslateSlug = shouldTranslateTitle && (missingFields?.isSlugMissing ?? true)
 
     const contentCopy = JSON.parse(JSON.stringify(eligibleContent))
 
@@ -162,8 +181,8 @@ export async function runBatchTranslation(
       isFileModel: isFileModelPath(model.path),
       isSiteModel: isSiteModelPath(model.path),
       isUserModel: isUserModelPath(model.path),
-      isTitleTranslationEnabled: settings.isTitleTranslationEnabled,
-      isSlugTranslationEnabled: settings.isSlugTranslationEnabled,
+      isTitleTranslationEnabled: settings.isTitleTranslationEnabled && shouldTranslateTitle,
+      isSlugTranslationEnabled: settings.isSlugTranslationEnabled && shouldTranslateSlug,
       isTargetLanguageDefault: targetLanguage.default === true,
     })
 

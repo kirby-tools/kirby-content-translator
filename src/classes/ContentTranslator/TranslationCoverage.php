@@ -130,6 +130,45 @@ final class TranslationCoverage
         );
     }
 
+    /**
+     * Lists, per secondary language, the fields its coverage counts as
+     * missing, read past the cache.
+     *
+     * @return list<array{language: string, fields: list<string>, isTitleMissing: bool, isSlugMissing: bool}>
+     */
+    public function pageMissingFields(Page $page): array
+    {
+        $defaultLanguage = $this->kirby->defaultLanguage();
+        $sourceFilledFields = $this->sourceFilledFields($page, $defaultLanguage);
+        $missingFieldsByLanguage = [];
+
+        if ($sourceFilledFields === []) {
+            return $missingFieldsByLanguage;
+        }
+
+        foreach ($this->kirby->languages() as $language) {
+            if ($language->code() === $defaultLanguage->code()) {
+                continue;
+            }
+
+            $content = $this->rawContent($page, $language);
+            $missingFields = $this->emptyKeys($content, $sourceFilledFields);
+
+            if ($missingFields === []) {
+                continue;
+            }
+
+            $missingFieldsByLanguage[] = [
+                'language' => $language->code(),
+                'fields' => $missingFields,
+                'isTitleMissing' => $content?->get('title')->isEmpty() ?? true,
+                'isSlugMissing' => $content?->get('slug')->isEmpty() ?? true,
+            ];
+        }
+
+        return $missingFieldsByLanguage;
+    }
+
     public static function cacheKey(Page $page): string
     {
         return PageUuid::retrieveId($page) ?? $page->id();
@@ -273,15 +312,12 @@ final class TranslationCoverage
      */
     private function sourceFilledFields(Page $page, Language $defaultLanguage): array
     {
-        // Read raw default-language content _without_ fallback so the
-        // denominator reflects only fields actually filled at the source.
-        $fields = $page->version()->read($defaultLanguage);
+        $defaultContent = $this->rawContent($page, $defaultLanguage);
 
-        if ($fields === null) {
+        if ($defaultContent === null) {
             return [];
         }
 
-        $defaultContent = new Content(parent: $page, data: $fields, normalize: false);
         $sourceFilledFields = [];
 
         foreach ($this->eligibleKeys($page) as $key) {
@@ -327,22 +363,40 @@ final class TranslationCoverage
         array $sourceFilledFields,
         int $translatableFieldCount
     ): array {
-        // Read raw content _without_ default-language fallback.
+        $missingFields = $this->emptyKeys($this->rawContent($page, $language), $sourceFilledFields);
+
+        return [
+            'translatableFieldCount' => $translatableFieldCount,
+            'translatedFieldCount' => $translatableFieldCount - count($missingFields)
+        ];
+    }
+
+    /**
+     * Reads a language's content _without_ default-language fallback, or
+     * nothing when the language has no content of its own.
+     */
+    private function rawContent(Page $page, Language $language): Content|null
+    {
         $fields = $page->version()->read($language);
 
-        if ($fields === null) {
-            return ['translatableFieldCount' => $translatableFieldCount, 'translatedFieldCount' => 0];
+        return $fields === null
+            ? null
+            : new Content(parent: $page, data: $fields, normalize: false);
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return list<string>
+     */
+    private function emptyKeys(Content|null $content, array $keys): array
+    {
+        if ($content === null) {
+            return $keys;
         }
 
-        $content = new Content(parent: $page, data: $fields, normalize: false);
-        $translatedFieldCount = 0;
-
-        foreach ($sourceFilledFields as $key) {
-            if ($content->get($key)->isNotEmpty()) {
-                $translatedFieldCount++;
-            }
-        }
-
-        return ['translatableFieldCount' => $translatableFieldCount, 'translatedFieldCount' => $translatedFieldCount];
+        return array_values(array_filter(
+            $keys,
+            fn (string $key): bool => $content->get($key)->isEmpty()
+        ));
     }
 }
