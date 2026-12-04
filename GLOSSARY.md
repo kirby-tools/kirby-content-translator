@@ -15,15 +15,15 @@ Translating the current view's content into its language. Fields are left in the
 _Avoid_: per-language translation
 
 **Batch translation**:
-Translating the default language's content or language variables into several secondary languages in one run, each saved directly.
-_Avoid_: bulk translation
+Translating the default language's content or language variables into several secondary languages in one run, each saved directly. Started from the coverage dashboard, it fills only the eligible fields that are still empty in each target language, and an empty title with its slug.
+_Avoid_: bulk translation, gap fill, sync
 
 **Batch outcome**:
 What became of one target language of a batch translation – for one model, or for the language variables – or of one cascaded model of a single-language translation: saved or failed, and for a model also locked by another user, not started because a lock on its model stopped it, or held back.
 _Avoid_: skipped, status
 
 **Held back**:
-A model ruled out in a target language before the run starts: by unsaved changes – in that language, or in the default language a cascaded model is translated from – or by another user who is editing a cascaded model.
+A model ruled out in a target language before the run starts: by unsaved changes in that language, or – for a cascaded model or a page from the coverage dashboard – by unsaved changes in the default language, by another user who is editing it, or by a missing permission to update it.
 _Avoid_: skipped
 
 **Invalid field**:
@@ -37,7 +37,7 @@ _Avoid_: string translation, variable sync
 ### Models
 
 **Host**:
-The model whose view starts a run.
+The model a run starts from: the one whose view is open, or each page selected on the coverage dashboard.
 _Avoid_: parent, owner
 
 **Cascade**:
