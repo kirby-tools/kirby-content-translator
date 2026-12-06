@@ -9,7 +9,7 @@ Kirby Content Translator is a plugin for [Kirby CMS](https://getkirby.com) that 
 - 🖱️ **One-Click Translation**: View button in any page, file, or site blueprint.
 - 📦 **Batch Translation**: All target languages from one dialog, with DeepL or AI.
 - 🔗 **Related Pages and Files**: A `cascade` query translates child pages, Kirby Modules, or a page's files along with the view.
-- 📊 **Translation Coverage**: Rings per language and the pages still missing one, in the Languages view.
+- 📊 **Translation Coverage**: Rings per language and the pages still missing one, in the Languages view, with a run that fills their empty fields.
 - 🧩 **Nested Fields**: Walks blocks, layouts, structures, and objects – `translate: false` holds at any depth.
 - 🏷️ **KirbyTags**: Tag attributes translated selectively, URLs and UUIDs preserved.
 - 🔤 **Language Variables**: Missing or untouched variables translated from a language's view, or into several languages at once from the default one.
