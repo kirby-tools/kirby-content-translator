@@ -53,17 +53,17 @@
         },
         {
             "name": "johannschopplich/kirby-tools-licensing",
-            "version": "1.1.0",
-            "version_normalized": "1.1.0.0",
+            "version": "1.1.1",
+            "version_normalized": "1.1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kirby-tools/licensing-backend.git",
-                "reference": "9b0eae3bc718acb7287251ff5ffe192f75b12689"
+                "reference": "45106f3d50da29733d33cd237c6776c5ff4f426d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kirby-tools/licensing-backend/zipball/9b0eae3bc718acb7287251ff5ffe192f75b12689",
-                "reference": "9b0eae3bc718acb7287251ff5ffe192f75b12689",
+                "url": "https://api.github.com/repos/kirby-tools/licensing-backend/zipball/45106f3d50da29733d33cd237c6776c5ff4f426d",
+                "reference": "45106f3d50da29733d33cd237c6776c5ff4f426d",
                 "shasum": ""
             },
             "require": {
@@ -76,8 +76,8 @@
                 "getkirby/cms": "^6.0",
                 "phpunit/phpunit": "^12"
             },
-            "time": "2026-11-24T09:43:20+00:00",
-            "published-time": "2026-11-24T09:45:02+00:00",
+            "time": "2026-11-27T15:38:44+00:00",
+            "published-time": "2026-11-27T15:39:50+00:00",
             "type": "library",
             "extra": {
                 "kirby-cms-path": false
@@ -96,14 +96,14 @@
                 {
                     "name": "Johann Schopplich",
                     "email": "hello@johannschopplich.com",
-                    "homepage": "https://johannschopplich.com"
+                    "homepage": "https://johann.schopplich.com"
                 }
             ],
             "description": "License system backend for Kirby Tools plugins",
             "homepage": "https://github.com/kirby-tools/licensing-backend#readme",
             "support": {
                 "issues": "https://github.com/kirby-tools/licensing-backend/issues",
-                "source": "https://github.com/kirby-tools/licensing-backend/tree/v1.1.0"
+                "source": "https://github.com/kirby-tools/licensing-backend/tree/v1.1.1"
             },
             "install-path": "../johannschopplich/kirby-tools-licensing"
         },
