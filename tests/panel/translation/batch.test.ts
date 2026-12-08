@@ -4,7 +4,7 @@ import type { TranslationStrategy } from '../../../src/panel/translation/types'
 import type { BatchWriteRequest, BatchWriteResponse } from '../../../src/panel/types'
 import { describe, expect, it, vi } from 'vitest'
 import { runBatchTranslation } from '../../../src/panel/translation/batch'
-import { field } from '../utils'
+import { field, modelOptions } from '../utils'
 
 // The strategies behind the `translation` barrel import `kirbyuse`, which reads
 // `window` on load.
@@ -38,8 +38,9 @@ function createBatchModel(
   title: string,
   {
     targets = [{ language: GERMAN }, { language: FRENCH }] as BatchTarget[],
-    isTitleTranslationEnabled = false,
-    isSlugTranslationEnabled = false,
+    title: isTitleEnabled = false,
+    slug: isSlugEnabled = false,
+    isTitleChangeAllowed = true,
   } = {},
 ): BatchModel {
   return {
@@ -50,14 +51,8 @@ function createBatchModel(
     defaultLanguageData: { id: path, title, content: { text: 'Hello' } },
     fields: { text: field({ type: 'text', name: 'text' }) },
     targets,
-    settings: {
-      fieldTypes: ['text'],
-      includeFields: [],
-      excludeFields: [],
-      kirbyTags: { types: [], attributes: {} },
-      isTitleTranslationEnabled,
-      isSlugTranslationEnabled,
-    },
+    options: modelOptions({ title: isTitleEnabled, slug: isSlugEnabled }),
+    isTitleChangeAllowed,
   }
 }
 
@@ -76,7 +71,13 @@ function createBatchOptions(
   write: (request: BatchWriteRequest) => Promise<BatchWriteResponse>,
   strategy = suffixStrategy,
 ) {
-  return { sourceLanguage: ENGLISH, strategy, concurrency: 1, write }
+  return {
+    sourceLanguage: ENGLISH,
+    resolveStrategy: () => strategy,
+    resolveKirbyTagRules: () => ({ types: [], attributes: {} }),
+    concurrency: 1,
+    write,
+  }
 }
 
 describe('runBatchTranslation', () => {
@@ -120,6 +121,30 @@ describe('runBatchTranslation', () => {
       [NOTES_PAGE, FRENCH, 'saved'],
       [COVER_FILE, GERMAN, 'saved'],
       [COVER_FILE, FRENCH, 'saved'],
+    ])
+  })
+
+  it('translates each model with the strategy resolveStrategy returns for it', async () => {
+    const coverStrategy: TranslationStrategy = {
+      execute: async (units) => units.map((unit) => `${unit.text} (cover)`),
+    }
+    const write = createWrite()
+
+    await runBatchTranslation([NOTES_PAGE, COVER_FILE], {
+      ...createBatchOptions(write),
+      resolveStrategy: (model) => (model === COVER_FILE ? coverStrategy : suffixStrategy),
+    })
+
+    const coverWrites = write.mock.calls.filter(([request]) => request.path === COVER_FILE.path)
+    const notesWrites = write.mock.calls.filter(([request]) => request.path === NOTES_PAGE.path)
+
+    expect(coverWrites.map(([request]) => request.content)).toEqual([
+      { text: 'Hello (cover)' },
+      { text: 'Hello (cover)' },
+    ])
+    expect(notesWrites.map(([request]) => request.content)).toEqual([
+      { text: 'Hello (de)' },
+      { text: 'Hello (fr)' },
     ])
   })
 
@@ -172,7 +197,7 @@ describe('runBatchTranslation', () => {
     const write = createWrite()
     const model = {
       ...createBatchModel('pages/notes', 'Notes', {
-        isTitleTranslationEnabled: true,
+        title: true,
         targets: [
           {
             language: GERMAN,
@@ -215,8 +240,8 @@ describe('runBatchTranslation', () => {
   it('keeps a slug the target holds while it fills the title', async () => {
     const write = createWrite()
     const model = createBatchModel('pages/notes', 'Notes', {
-      isTitleTranslationEnabled: true,
-      isSlugTranslationEnabled: true,
+      title: true,
+      slug: true,
       targets: [
         {
           language: FRENCH,
@@ -308,19 +333,19 @@ describe('runBatchTranslation', () => {
     ])
   })
 
-  it('writes a translated title only for a page with isTitleTranslationEnabled', async () => {
+  it('writes a translated title only for a page with options.title', async () => {
     const write = createWrite()
     const models = [
       createBatchModel('pages/notes', 'Notes', {
         targets: [{ language: GERMAN }],
-        isTitleTranslationEnabled: true,
+        title: true,
       }),
       createBatchModel('pages/about', 'About', {
         targets: [{ language: GERMAN }],
       }),
       createBatchModel('pages/notes/files/cover.jpg', 'cover.jpg', {
         targets: [{ language: GERMAN }],
-        isTitleTranslationEnabled: true,
+        title: true,
       }),
     ]
 
@@ -333,6 +358,19 @@ describe('runBatchTranslation', () => {
     ])
   })
 
+  it('writes no translated title for a page with isTitleChangeAllowed false', async () => {
+    const write = createWrite()
+    const model = createBatchModel('pages/notes', 'Notes', {
+      targets: [{ language: GERMAN }],
+      title: true,
+      isTitleChangeAllowed: false,
+    })
+
+    await runBatchTranslation([model], createBatchOptions(write))
+
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ title: undefined }))
+  })
+
   it('names the model in the warning for a rejected title', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -340,7 +378,7 @@ describe('runBatchTranslation', () => {
       [
         createBatchModel('pages/notes', 'Notes', {
           targets: [{ language: GERMAN }],
-          isTitleTranslationEnabled: true,
+          title: true,
         }),
       ],
       createBatchOptions(createWrite(), titleRejectingStrategy),
@@ -359,7 +397,7 @@ describe('runBatchTranslation', () => {
       [
         createBatchModel('pages/notes', 'Notes', {
           targets: [{ language: GERMAN }],
-          isTitleTranslationEnabled: true,
+          title: true,
         }),
       ],
       createBatchOptions(write, titleRejectingStrategy),

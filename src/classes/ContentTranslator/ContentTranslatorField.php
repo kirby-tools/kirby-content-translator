@@ -10,39 +10,6 @@ use Kirby\Toolkit\Str;
 
 final class ContentTranslatorField extends DisplayField
 {
-    #[Prop]
-    protected bool|null $import = null;
-
-    #[Prop]
-    protected string|null $importFrom = null;
-
-    #[Prop]
-    protected bool|null $batch = null;
-
-    #[Prop]
-    protected bool|null $title = null;
-
-    #[Prop]
-    protected bool|null $slug = null;
-
-    #[Prop]
-    protected array|null $fieldTypes = null;
-
-    #[Prop]
-    protected array|null $includeFields = null;
-
-    #[Prop]
-    protected array|null $excludeFields = null;
-
-    #[Prop]
-    protected array|null $kirbyTags = null;
-
-    #[Prop]
-    protected array|string|null $cascade = null;
-
-    #[Prop(computed: true)]
-    protected string|null $systemPrompt = null;
-
     #[Prop(computed: true)]
     protected string $licenseStatus = 'inactive';
 
@@ -58,11 +25,6 @@ final class ContentTranslatorField extends DisplayField
         }
 
         return parent::label();
-    }
-
-    public function systemPrompt(): string|null
-    {
-        return $this->systemPrompt !== null ? trim($this->systemPrompt) : null;
     }
 
     public function licenseStatus(): string

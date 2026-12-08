@@ -10,14 +10,7 @@ export type StrategyName = (typeof STRATEGY_NAMES)[number]
 export type Translate = (key: string, data?: Record<string, unknown>) => string
 
 export interface PluginConfig {
-  import?: boolean
-  importFrom?: string
-  batch?: boolean
-  title?: boolean
-  slug?: boolean
-  fieldTypes: string[]
-  includeFields?: string[]
-  excludeFields?: string[]
+  batch: boolean
   kirbyTags?: Record<string, string[]>
   batchConcurrency?: number
   /** Strategy the translate endpoint resolves to, named server-side. */
@@ -58,12 +51,32 @@ export interface BatchStatusResponse {
   languagesWithUnsavedChanges: string[]
 }
 
-export interface BatchCandidateResponse {
+export interface ModelOptions {
+  import: boolean
+  importFrom: string | null
+  batch: boolean
+  title: boolean
+  slug: boolean
+  /** Lowercased, as are the field names below. */
+  fieldTypes: string[]
+  includeFields: string[]
+  excludeFields: string[]
+  kirbyTags: Record<string, string[]>
+  /** Override of the global `ai.systemPrompt`. */
+  systemPrompt: string | null
+  hasCascade: boolean
+}
+
+export interface ModelResponse {
+  fields: Record<string, KirbyFieldProps>
+  options: ModelOptions
+}
+
+export interface BatchCandidateResponse extends ModelResponse {
   /** Panel API path, such as `pages/notes+exploring`. */
   path: string
   /** Title of a page or filename of a file. */
   title: string
-  fields: Record<string, KirbyFieldProps>
   status: BatchStatusResponse
 }
 
@@ -111,20 +124,10 @@ export type VariablesResponse = Record<
   }
 >
 
-export interface TranslatorOptions {
-  import?: BooleanInput
-  importFrom?: string
+/** Props of the view button on Kirby's language view, which has no blueprint to read them from. */
+export interface VariableOptions {
   batch?: BooleanInput
-  title?: BooleanInput
-  slug?: BooleanInput
-  fieldTypes?: string[]
-  includeFields?: string[]
-  excludeFields?: string[]
   kirbyTags?: Record<string, string[]>
-  /** Queries for the models a run translates along with its host. */
-  cascade?: string | string[]
-  /** Override of the global `ai.systemPrompt`; the view button has no such prop. */
-  systemPrompt?: string
 }
 
 export interface TranslationLanguageCoverage {

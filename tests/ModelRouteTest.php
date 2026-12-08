@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types = 1);
+
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
+
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+final class ModelRouteTest extends ApiRouteTestCase
+{
+    #[Test]
+    public function returns_the_fields_and_the_options_of_the_model_blueprint(): void
+    {
+        $app = self::bootApp([
+            'request' => ['query' => ['id' => 'about']],
+            'languages' => [
+                ['code' => 'en', 'name' => 'English', 'default' => true],
+                ['code' => 'de', 'name' => 'Deutsch']
+            ],
+            'blueprints' => [
+                'pages/default' => [
+                    'buttons' => ['content-translator' => ['slug' => true, 'cascade' => 'page.files']],
+                    'fields' => ['text' => ['type' => 'text']]
+                ]
+            ],
+            'site' => ['children' => [['slug' => 'about']]]
+        ]);
+
+        $response = $this->callRoute($app, '__content-translator__/model');
+
+        $this->assertSame(['text'], array_keys($response['fields']));
+        $this->assertTrue($response['options']['slug']);
+        $this->assertTrue($response['options']['hasCascade']);
+    }
+}

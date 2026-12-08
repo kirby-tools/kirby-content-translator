@@ -1,8 +1,8 @@
 import type { PanelLanguageInfo } from 'kirby-types'
 import type { BatchStatusResponse, CoverageMissingFields } from '../types'
-import type { BatchModel, BatchModelSettings, BatchTarget, HeldBackOutcome } from './batch'
+import type { BatchModel, BatchTarget, HeldBackOutcome } from './batch'
 
-export interface BatchCandidate extends Omit<BatchModel, 'targets' | 'settings'> {
+export interface BatchCandidate extends Omit<BatchModel, 'targets' | 'isTitleChangeAllowed'> {
   status: BatchStatusResponse
   missingFields?: CoverageMissingFields[]
 }
@@ -18,50 +18,28 @@ export function planBatchRun(
     selectedLanguages,
     defaultLanguageCode,
     hostHeldBackOutcome,
-    settings,
-    globalFieldLists,
   }: {
     selectedLanguages: PanelLanguageInfo[]
     defaultLanguageCode: string
     hostHeldBackOutcome?: HeldBackOutcome
-    settings: BatchModelSettings
-    /**
-     * The `includeFields` and `excludeFields` of the plugin config. A cascaded
-     * model gets them in place of the host's, which may name fields of the
-     * host's blueprint.
-     */
-    globalFieldLists: Pick<BatchModelSettings, 'includeFields' | 'excludeFields'>
   },
 ): BatchModel[] {
   return [
     // The host is absent from a single-language translation, which leaves its
     // fields in the form for review.
-    ...(host ? [planModel(host, settings, hostHeldBackOutcome)] : []),
+    ...(host ? [planModel(host, hostHeldBackOutcome)] : []),
     ...cascade.map((candidate) =>
-      planModel(
-        candidate,
-        {
-          ...settings,
-          ...globalFieldLists,
-          isSlugTranslationEnabled: false,
-        },
-        holdBackSavedModel(candidate.status, defaultLanguageCode),
-      ),
+      planModel(candidate, holdBackSavedModel(candidate.status, defaultLanguageCode)),
     ),
   ]
 
   function planModel(
     { status, missingFields, ...candidate }: BatchCandidate,
-    modelSettings: BatchModelSettings,
     modelHeldBackOutcome?: HeldBackOutcome,
   ): BatchModel {
     return {
       ...candidate,
-      settings: {
-        ...modelSettings,
-        isTitleTranslationEnabled:
-          modelSettings.isTitleTranslationEnabled && status.isTitleChangeAllowed,
-      },
+      isTitleChangeAllowed: status.isTitleChangeAllowed,
       targets: selectedLanguages.flatMap((language): BatchTarget[] => {
         const languageMissingFields = missingFields?.find(
           (entry) => entry.language === language.code,

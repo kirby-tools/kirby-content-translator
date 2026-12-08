@@ -1,20 +1,10 @@
 import type { KirbyTagRules } from '../translation/types'
-import type { PluginConfig, PluginContextResponse, TranslatorOptions } from '../types'
+import type { PluginConfig, PluginContextResponse, VariableOptions } from '../types'
 import type { CopilotReadiness } from './copilot'
 
-/** Precedence of props over the global plugin config is documented blueprint API – don't reorder it. */
-export interface ResolvedTranslatorConfig {
-  isImportEnabled: boolean
-  importFrom: string | undefined
+export interface ResolvedVariableOptions {
   isBatchTranslationEnabled: boolean
-  isTitleTranslationEnabled: boolean
-  isSlugTranslationEnabled: boolean
-  fieldTypes: string[]
-  includeFields: string[]
-  excludeFields: string[]
-  kirbyTags: Record<string, string[]>
-  systemPrompt: string | undefined
-  hasCascade: boolean
+  kirbyTags: KirbyTagRules
 }
 
 export interface StrategyAvailability {
@@ -24,27 +14,20 @@ export interface StrategyAvailability {
   hasAnyStrategy: boolean
 }
 
-export function resolveTranslatorConfig(
-  config: PluginConfig,
-  options: TranslatorOptions = {},
-): ResolvedTranslatorConfig {
+export function resolveVariableOptions(
+  context: PluginContextResponse,
+  options: VariableOptions = {},
+): ResolvedVariableOptions {
   return {
-    isImportEnabled: toBool(options.import ?? config.import, true),
-    importFrom: options.importFrom ?? config.importFrom ?? undefined,
-    isBatchTranslationEnabled: toBool(options.batch ?? config.batch, true),
-    isTitleTranslationEnabled: toBool(options.title ?? config.title, false),
-    isSlugTranslationEnabled: toBool(options.slug ?? config.slug, false),
-    fieldTypes: toLowercaseNames(options.fieldTypes ?? config.fieldTypes),
-    includeFields: toLowercaseNames(options.includeFields ?? config.includeFields ?? []),
-    excludeFields: toLowercaseNames(options.excludeFields ?? config.excludeFields ?? []),
-    kirbyTags: Object.fromEntries(
-      Object.entries(options.kirbyTags ?? config.kirbyTags ?? {}).map(([type, attributes]) => [
-        type.toLowerCase(),
-        attributes,
-      ]),
-    ),
-    systemPrompt: options.systemPrompt ?? config.ai?.systemPrompt ?? undefined,
-    hasCascade: [options.cascade ?? []].flat().length > 0,
+    isBatchTranslationEnabled: toBool(options.batch, context.config.batch),
+    kirbyTags: {
+      types: context.kirbyTagTypes,
+      attributes: Object.fromEntries(
+        Object.entries(options.kirbyTags ?? context.config.kirbyTags ?? {}).map(
+          ([type, attributes]) => [type.toLowerCase(), attributes],
+        ),
+      ),
+    },
   }
 }
 
@@ -63,16 +46,6 @@ export function getStrategyAvailability(
     hasDefaultStrategy,
     hasMultipleStrategies: isCopilotReady && hasDefaultStrategy,
     hasAnyStrategy: isCopilotReady || hasDefaultStrategy,
-  }
-}
-
-export function resolveKirbyTagRules(
-  context: PluginContextResponse,
-  resolvedConfig: ResolvedTranslatorConfig,
-): KirbyTagRules {
-  return {
-    types: context.kirbyTagTypes,
-    attributes: resolvedConfig.kirbyTags,
   }
 }
 
@@ -104,11 +77,7 @@ export function describeMissingStrategy(
   return `${deeplHint}, or ${copilotHint}.`
 }
 
-function toLowercaseNames(names: string[]) {
-  return names.map((name) => name.toLowerCase())
-}
-
-function toBool(value: unknown, defaultValue = false) {
+function toBool(value: unknown, defaultValue: boolean) {
   if (value == null) return defaultValue
   if (typeof value === 'boolean') return value
   if (typeof value === 'string') return value === 'true' || value === '1'

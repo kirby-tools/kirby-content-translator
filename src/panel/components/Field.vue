@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { PropType } from 'vue'
 import { licenseProps } from '@kirby-tools/licensing'
 import { LicensingButtonGroup } from '@kirby-tools/licensing/components'
 import { usePanel } from 'kirbyuse'
@@ -16,7 +15,7 @@ import { useContentTranslatorActions } from '../composables/translator-actions'
 import ActionButtons from './Ui/ActionButtons.vue'
 import FieldBody from './Ui/FieldBody.vue'
 
-const props = defineProps({
+defineProps({
   ...disabledProp,
   ...helpProp,
   ...idProp,
@@ -25,29 +24,6 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  import: {
-    type: Boolean,
-    default: undefined,
-  },
-  importFrom: String,
-  batch: {
-    type: Boolean,
-    default: undefined,
-  },
-  title: {
-    type: Boolean,
-    default: undefined,
-  },
-  slug: {
-    type: Boolean,
-    default: undefined,
-  },
-  fieldTypes: Array as PropType<string[]>,
-  includeFields: Array as PropType<string[]>,
-  excludeFields: Array as PropType<string[]>,
-  kirbyTags: Object as PropType<Record<string, string[]>>,
-  cascade: [String, Array] as PropType<string | string[]>,
-  systemPrompt: String,
   ...licenseProps,
 })
 
@@ -62,7 +38,7 @@ const {
   hasAnyStrategy,
   missingStrategyMessage,
   run,
-} = useContentTranslatorActions(props)
+} = useContentTranslatorActions()
 
 const info = computed(() =>
   hasDefaultLanguageInfo.value

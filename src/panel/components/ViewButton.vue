@@ -18,41 +18,12 @@ const props = defineProps({
   label: {
     type: String,
   },
-  import: {
-    type: [Boolean, String, Number],
-    default: null,
-  },
-  importFrom: {
-    type: String,
-  },
   batch: {
     type: [Boolean, String, Number],
     default: null,
   },
-  // Kirby's button sends `title` as a string, `""` for `false`, which Vue
-  // casts to `true` when `Boolean` comes first.
-  title: {
-    type: [String, Boolean, Number],
-    default: null,
-  },
-  slug: {
-    type: [Boolean, String, Number],
-    default: null,
-  },
-  fieldTypes: {
-    type: Array as PropType<string[]>,
-  },
-  includeFields: {
-    type: Array as PropType<string[]>,
-  },
-  excludeFields: {
-    type: Array as PropType<string[]>,
-  },
   kirbyTags: {
     type: Object as PropType<Record<string, string[]>>,
-  },
-  cascade: {
-    type: [String, Array] as PropType<string | string[]>,
   },
   theme: {
     type: String,
@@ -67,7 +38,7 @@ const { isTranslating } = useTranslationState()
 const { initialize, actions, missingStrategyMessage, run } =
   panel.view.component === 'k-language-view'
     ? useVariableActions(props)
-    : useContentTranslatorActions(props)
+    : useContentTranslatorActions()
 const context = ref<PluginContextResponse>()
 const hasInitializationError = ref(false)
 const hasLicenseItems = computed(

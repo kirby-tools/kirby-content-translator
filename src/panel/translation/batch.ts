@@ -1,5 +1,10 @@
 import type { KirbyFieldProps, PanelLanguageInfo, PanelModelData } from 'kirby-types'
-import type { BatchWriteRequest, BatchWriteResponse, CoverageMissingFields } from '../types'
+import type {
+  BatchWriteRequest,
+  BatchWriteResponse,
+  CoverageMissingFields,
+  ModelOptions,
+} from '../types'
 import type { ContentTranslationResult, KirbyTagRules, TranslationStrategy } from './types'
 import pAll from 'p-all'
 import { filterEligibleContent } from '../utils/filter'
@@ -20,7 +25,8 @@ export interface BatchModel {
   fields: Record<string, KirbyFieldProps>
   /** One per selected language, in the order of the report. */
   targets: BatchTarget[]
-  settings: BatchModelSettings
+  options: ModelOptions
+  isTitleChangeAllowed: boolean
 }
 
 export interface BatchTarget {
@@ -41,15 +47,6 @@ export type HeldBackOutcome =
     }
   | { status: 'locked'; lockedBy: string }
   | { status: 'forbidden' }
-
-export interface BatchModelSettings {
-  fieldTypes: string[]
-  includeFields: string[]
-  excludeFields: string[]
-  kirbyTags: KirbyTagRules
-  isTitleTranslationEnabled: boolean
-  isSlugTranslationEnabled: boolean
-}
 
 /** What became of one target language, with or without a model behind it. */
 export type BatchOutcome = {
@@ -78,13 +75,15 @@ export async function runBatchTranslation(
   models: BatchModel[],
   {
     sourceLanguage,
-    strategy,
+    resolveStrategy,
+    resolveKirbyTagRules,
     concurrency,
     write,
     onProgress,
   }: {
     sourceLanguage: PanelLanguageInfo
-    strategy: TranslationStrategy
+    resolveStrategy: (model: BatchModel) => TranslationStrategy
+    resolveKirbyTagRules: (options: ModelOptions) => KirbyTagRules
     concurrency: number
     write: (request: BatchWriteRequest) => Promise<BatchWriteResponse>
     onProgress?: (completed: number, total: number) => void
@@ -142,13 +141,14 @@ export async function runBatchTranslation(
     missingFields: BatchTarget['missingFields'],
   ): Promise<ModelBatchOutcome> {
     const { model, language: targetLanguage } = pair
-    const { settings } = model
+    const { options } = model
+    const strategy = resolveStrategy(model)
 
     let eligibleContent = filterEligibleContent(model.defaultLanguageData.content, {
       fields: model.fields,
-      fieldTypes: settings.fieldTypes,
-      includeFields: settings.includeFields,
-      excludeFields: settings.excludeFields,
+      fieldTypes: options.fieldTypes,
+      includeFields: options.includeFields,
+      excludeFields: options.excludeFields,
     })
 
     if (missingFields) {
@@ -166,10 +166,10 @@ export async function runBatchTranslation(
       strategy,
       sourceLanguage,
       targetLanguage,
-      fieldTypes: settings.fieldTypes,
-      includeFields: settings.includeFields,
-      excludeFields: settings.excludeFields,
-      kirbyTags: settings.kirbyTags,
+      fieldTypes: options.fieldTypes,
+      includeFields: options.includeFields,
+      excludeFields: options.excludeFields,
+      kirbyTags: resolveKirbyTagRules(options),
       fields: model.fields,
     })
 
@@ -181,8 +181,9 @@ export async function runBatchTranslation(
       isFileModel: isFileModelPath(model.path),
       isSiteModel: isSiteModelPath(model.path),
       isUserModel: isUserModelPath(model.path),
-      isTitleTranslationEnabled: settings.isTitleTranslationEnabled && shouldTranslateTitle,
-      isSlugTranslationEnabled: settings.isSlugTranslationEnabled && shouldTranslateSlug,
+      isTitleTranslationEnabled:
+        options.title && model.isTitleChangeAllowed && shouldTranslateTitle,
+      isSlugTranslationEnabled: options.slug && shouldTranslateSlug,
       isTargetLanguageDefault: targetLanguage.default === true,
     })
 

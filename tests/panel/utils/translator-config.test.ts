@@ -1,57 +1,40 @@
+import type { PluginContextResponse } from '../../../src/panel/types'
 import { describe, expect, it } from 'vitest'
 import {
   describeMissingStrategy,
   getStrategyAvailability,
-  resolveTranslatorConfig,
+  resolveVariableOptions,
 } from '../../../src/panel/utils/translator-config'
 
-describe('resolveTranslatorConfig', () => {
-  const config = { fieldTypes: ['text'] }
+describe('resolveVariableOptions', () => {
+  const context = {
+    config: { batch: true },
+    kirbyTagTypes: ['link'],
+  } as PluginContextResponse
 
-  it('prefers options over config', () => {
-    const resolvedConfig = resolveTranslatorConfig(
-      { ...config, title: true, importFrom: 'en' },
-      { title: false, importFrom: 'de' },
+  it('prefers the props of the view button over the plugin options', () => {
+    const options = resolveVariableOptions(
+      { ...context, config: { batch: true, kirbyTags: { image: ['alt'] } } },
+      { batch: false, kirbyTags: { Link: ['text'] } },
     )
 
-    expect(resolvedConfig.isTitleTranslationEnabled).toBe(false)
-    expect(resolvedConfig.importFrom).toBe('de')
-  })
-
-  it('falls back to defaults for unset options', () => {
-    const resolvedConfig = resolveTranslatorConfig(config, {})
-
-    expect(resolvedConfig.isImportEnabled).toBe(true)
-    expect(resolvedConfig.isBatchTranslationEnabled).toBe(true)
-    expect(resolvedConfig.isTitleTranslationEnabled).toBe(false)
-    expect(resolvedConfig.isSlugTranslationEnabled).toBe(false)
-    expect(resolvedConfig.importFrom).toBeUndefined()
-    expect(resolvedConfig.includeFields).toEqual([])
-    expect(resolvedConfig.excludeFields).toEqual([])
-    expect(resolvedConfig.kirbyTags).toEqual({})
-    expect(resolvedConfig.systemPrompt).toBeUndefined()
-  })
-
-  it('coerces loose boolean values from blueprint YAML', () => {
-    expect(resolveTranslatorConfig(config, { title: 'true' }).isTitleTranslationEnabled).toBe(true)
-    expect(resolveTranslatorConfig(config, { title: '1' }).isTitleTranslationEnabled).toBe(true)
-    expect(resolveTranslatorConfig(config, { title: 1 }).isTitleTranslationEnabled).toBe(true)
-    expect(resolveTranslatorConfig(config, { title: 'false' }).isTitleTranslationEnabled).toBe(
-      false,
-    )
-    expect(resolveTranslatorConfig(config, { title: 0 }).isTitleTranslationEnabled).toBe(false)
-  })
-
-  it('lowercases the fieldTypes a blueprint sets', () => {
-    expect(resolveTranslatorConfig(config, { fieldTypes: ['Markdown'] }).fieldTypes).toEqual([
-      'markdown',
-    ])
-  })
-
-  it('lowercases the tag types of kirbyTags', () => {
-    expect(resolveTranslatorConfig(config, { kirbyTags: { Link: ['text'] } }).kirbyTags).toEqual({
-      link: ['text'],
+    expect(options).toEqual({
+      isBatchTranslationEnabled: false,
+      kirbyTags: { types: ['link'], attributes: { link: ['text'] } },
     })
+  })
+
+  it('falls back to the plugin options', () => {
+    expect(resolveVariableOptions({ ...context, config: { batch: false } })).toEqual({
+      isBatchTranslationEnabled: false,
+      kirbyTags: { types: ['link'], attributes: {} },
+    })
+  })
+
+  it('coerces the loose boolean values Kirby sends for a view button prop', () => {
+    expect(resolveVariableOptions(context, { batch: '' }).isBatchTranslationEnabled).toBe(false)
+    expect(resolveVariableOptions(context, { batch: 'true' }).isBatchTranslationEnabled).toBe(true)
+    expect(resolveVariableOptions(context, { batch: 1 }).isBatchTranslationEnabled).toBe(true)
   })
 })
 

@@ -10,9 +10,12 @@ use PHPUnit\Framework\Attributes\Test;
 #[PreserveGlobalState(false)]
 final class CoverageMissingFieldsRouteTest extends TranslationCoverageTestCase
 {
-    private function missingFields(string $id): array
+    /**
+     * @param array<string, mixed>|null $buttons
+     */
+    private function missingFields(string $id, array|null $buttons = null): array
     {
-        $app = $this->appWithMixedCoverageFixture();
+        $app = $this->appWithMixedCoverageFixture($buttons);
         $app = $app->clone(['request' => ['query' => ['id' => $id]]]);
         $app->impersonate('kirby');
 
@@ -50,5 +53,13 @@ final class CoverageMissingFieldsRouteTest extends TranslationCoverageTestCase
     public function lists_no_language_for_a_complete_page(): void
     {
         $this->assertSame([], $this->missingFields('fully-translated')['missingFields']);
+    }
+
+    #[Test]
+    public function returns_the_options_of_the_page_blueprint(): void
+    {
+        $response = $this->missingFields('untranslated', ['content-translator' => ['title' => true]]);
+
+        $this->assertTrue($response['options']['title']);
     }
 }

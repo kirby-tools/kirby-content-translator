@@ -7,6 +7,7 @@ import type {
   KirbyObjectFieldProps,
   KirbyStructureFieldProps,
 } from 'kirby-types'
+import type { ModelOptions } from '../../src/panel/types'
 
 /**
  * Creates a field definition with sensible defaults for testing.
@@ -92,4 +93,21 @@ export function layoutField(
     name,
     fieldsets,
   }) as unknown as KirbyLayoutFieldProps
+}
+
+export function modelOptions(partial: Partial<ModelOptions> = {}): ModelOptions {
+  return {
+    import: true,
+    importFrom: null,
+    batch: true,
+    title: false,
+    slug: false,
+    fieldTypes: ['blocks', 'text', 'textarea'],
+    includeFields: [],
+    excludeFields: [],
+    kirbyTags: {},
+    systemPrompt: null,
+    hasCascade: false,
+    ...partial,
+  }
 }

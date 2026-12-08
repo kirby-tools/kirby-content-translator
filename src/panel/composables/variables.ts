@@ -2,7 +2,7 @@ import type { PanelLanguageInfo } from 'kirby-types'
 import type { BatchOutcome } from '../translation/batch'
 import type { KirbyTagRules, TranslationStrategy } from '../translation/types'
 import type { VariableTranslationPlan } from '../translation/variables'
-import type { StrategyName, TranslatorOptions, VariablesResponse } from '../types'
+import type { StrategyName, VariableOptions, VariablesResponse } from '../types'
 import { toIntlLocale, usePanel } from 'kirbyuse'
 import pAll from 'p-all'
 import { DEFAULT_BATCH_TRANSLATION_CONCURRENCY, VARIABLES_API_ROUTE } from '../constants'
@@ -11,7 +11,7 @@ import { reportRejections } from '../translation/result'
 import { isPending, planVariableTranslation, translateVariables } from '../translation/variables'
 import { translatePlural } from '../utils/i18n'
 import { createStrategy } from '../utils/strategy'
-import { resolveKirbyTagRules, resolveTranslatorConfig } from '../utils/translator-config'
+import { resolveVariableOptions } from '../utils/translator-config'
 import { useTranslationDialogs } from './dialogs'
 import { useTranslationNotifications } from './notifications'
 import { usePluginContext } from './plugin'
@@ -27,7 +27,7 @@ const VARIABLE_REJECTION_MESSAGE_KEYS = {
   keptSource: 'johannschopplich.content-translator.batchReport.variableNotTranslated',
 }
 
-export function useVariableTranslation(options: TranslatorOptions = {}) {
+export function useVariableTranslation(options: VariableOptions = {}) {
   const panel = usePanel()
   const { isTranslating } = useTranslationState()
   const { openTranslationDialog, openBatchTranslationDialog, showCopilotLicenseToastOnce } =
@@ -50,8 +50,7 @@ export function useVariableTranslation(options: TranslatorOptions = {}) {
 
     try {
       const context = await usePluginContext()
-      const config = resolveTranslatorConfig(context.config, options)
-      const kirbyTags = resolveKirbyTagRules(context, config)
+      const { kirbyTags } = resolveVariableOptions(context, options)
       const plan = planLanguage(await fetchVariables(), targetLanguage, kirbyTags)
       const pendingCount = Object.keys(plan.pending).length
       // The view stays usable while the editor reads the count.
@@ -91,7 +90,7 @@ export function useVariableTranslation(options: TranslatorOptions = {}) {
       const result = await translateAndSave(
         targetLanguage,
         plan,
-        createStrategy(strategyName, config.systemPrompt),
+        createStrategy(strategyName, context.config.ai?.systemPrompt),
         kirbyTags,
       )
 
@@ -146,10 +145,9 @@ export function useVariableTranslation(options: TranslatorOptions = {}) {
 
     try {
       const context = await usePluginContext()
-      const config = resolveTranslatorConfig(context.config, options)
-      const kirbyTags = resolveKirbyTagRules(context, config)
+      const { kirbyTags } = resolveVariableOptions(context, options)
       const languages = await fetchVariables()
-      const strategy = createStrategy(dialogResult.strategyName, config.systemPrompt)
+      const strategy = createStrategy(dialogResult.strategyName, context.config.ai?.systemPrompt)
       const notifyLanguageProgress = (current: number) =>
         notifyProgress(
           panel.t('johannschopplich.content-translator.notification.variablesBatchTranslating', {

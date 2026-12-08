@@ -5,7 +5,6 @@ declare(strict_types = 1);
 use JohannSchopplich\ContentTranslator\PanelContext;
 use JohannSchopplich\ContentTranslator\Translation\ExecutionOptions;
 use JohannSchopplich\ContentTranslator\Translation\Strategy;
-use JohannSchopplich\ContentTranslator\TranslatorConfig;
 use JohannSchopplich\Copilot\AI\Client as CopilotClient;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -32,7 +31,19 @@ final class PanelContextTest extends ApiRouteTestCase
         $this->assertArrayNotHasKey('coverage', $config);
         // Registered by the plugin itself, so it reaches the Panel unasked for.
         $this->assertArrayNotHasKey('cache', $config);
-        $this->assertTrue($config['title']);
+        $this->assertArrayNotHasKey('title', $config);
+    }
+
+    #[Test]
+    public function sends_the_string_false_for_batch_as_false(): void
+    {
+        self::bootApp([
+            'options' => [
+                'johannschopplich.content-translator' => ['batch' => 'false'],
+            ],
+        ]);
+
+        $this->assertFalse(PanelContext::config()['batch']);
     }
 
     #[Test]
@@ -76,28 +87,6 @@ final class PanelContextTest extends ApiRouteTestCase
         $config = PanelContext::config();
 
         $this->assertSame(['apiKey' => true], $config['DeepL']);
-    }
-
-    #[Test]
-    public function lowercases_the_configured_fieldTypes(): void
-    {
-        self::bootApp([
-            'options' => [
-                'johannschopplich.content-translator' => [
-                    'fieldTypes' => ['Text', 'Markdown'],
-                ],
-            ],
-        ]);
-
-        $this->assertSame(['text', 'markdown'], PanelContext::config()['fieldTypes']);
-    }
-
-    #[Test]
-    public function sends_the_default_fieldTypes_without_the_option(): void
-    {
-        self::bootApp();
-
-        $this->assertSame(TranslatorConfig::DEFAULT_FIELD_TYPES, PanelContext::config()['fieldTypes']);
     }
 
     #[Test]

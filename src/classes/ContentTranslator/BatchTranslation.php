@@ -28,7 +28,7 @@ use Throwable;
 final class BatchTranslation
 {
     /**
-     * @return array{path: string, title: string, fields: array, status: array}
+     * @return array{path: string, title: string, fields: array, options: array, status: array}
      */
     public static function candidate(ModelWithContent $model): array
     {
@@ -36,6 +36,7 @@ final class BatchTranslation
             'path' => self::path($model),
             'title' => $model instanceof File ? $model->filename() : $model->title()->value(),
             'fields' => FieldResolver::resolveModelFields($model),
+            'options' => TranslatorConfig::forModel($model)->toArray(),
             'status' => self::status($model)
         ];
     }

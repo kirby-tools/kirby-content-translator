@@ -8,6 +8,7 @@ use JohannSchopplich\ContentTranslator\PanelContext;
 use JohannSchopplich\ContentTranslator\Translation\TranslationRejection;
 use JohannSchopplich\ContentTranslator\TranslationCoverage;
 use JohannSchopplich\ContentTranslator\Translator;
+use JohannSchopplich\ContentTranslator\TranslatorConfig;
 use Kirby\Cms\App;
 use Kirby\Cms\Find;
 use Kirby\Cms\Pages;
@@ -32,13 +33,16 @@ return [
             }
         ],
         [
-            'pattern' => '__content-translator__/model-fields',
+            'pattern' => '__content-translator__/model',
             'method' => 'GET',
             'action' => function () use ($kirby) {
                 $id = $kirby->request()->query()->get('id');
                 $model = ModelResolver::resolveFromId($id);
 
-                return FieldResolver::resolveModelFields($model);
+                return [
+                    'fields' => FieldResolver::resolveModelFields($model),
+                    'options' => TranslatorConfig::forModel($model)->toArray()
+                ];
             }
         ],
         [

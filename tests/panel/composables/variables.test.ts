@@ -1,6 +1,6 @@
 import type { PanelLanguageInfo } from 'kirby-types'
 import type { Mock } from 'vitest'
-import type { PluginConfig, TranslatorOptions, VariablesResponse } from '../../../src/panel/types'
+import type { PluginConfig, VariableOptions, VariablesResponse } from '../../../src/panel/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Assigned in `beforeEach` and read lazily by the mocks below.
@@ -125,7 +125,7 @@ function lastNotification() {
  * Imports a fresh composable per test: `vi.resetModules()` in `beforeEach`
  * clears the cached plugin context and the global `isTranslating` state.
  */
-async function translateLanguageVariables(language = GERMAN, options: TranslatorOptions = {}) {
+async function translateLanguageVariables(language = GERMAN, options: VariableOptions = {}) {
   const { useVariableTranslation } = await import('../../../src/panel/composables/variables')
   await useVariableTranslation(options).translateLanguageVariables(language)
 }

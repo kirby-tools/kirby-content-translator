@@ -62,12 +62,6 @@ async function toggle(wrapper: ReturnType<typeof mountButton>) {
   await flushPromises()
 }
 
-it('reads the empty title Kirby sends for false as a string', () => {
-  const wrapper = mountButton({ title: '' })
-
-  expect(wrapper.props('title')).toBe('')
-})
-
 it('calls initialize once from the first click and not at mount', async () => {
   const wrapper = mountButton()
   await flushPromises()

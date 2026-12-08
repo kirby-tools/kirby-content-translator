@@ -4,12 +4,12 @@ import type {
   BatchCandidateResponse,
   BatchStatusResponse,
   BatchWriteResponse,
+  ModelOptions,
   PluginConfig,
   PluginContextResponse,
-  TranslatorOptions,
 } from '../../../src/panel/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { blocksField, field } from '../utils'
+import { blocksField, field, modelOptions } from '../utils'
 
 // Assigned in `beforeEach` and read lazily by the `kirbyuse` mock below.
 let panel: ReturnType<typeof createPanelStub>
@@ -24,7 +24,8 @@ let modelData: {
   blueprint: { name: string }
 }
 let batchStatus: BatchStatusResponse
-let cascade: BatchCandidateResponse[]
+// A cascaded model without `options` has no button or field of its own.
+let cascade: (Omit<BatchCandidateResponse, 'options'> & { options?: ModelOptions })[]
 // Default-language data of the cascaded models, keyed by their path.
 let cascadeModelData: Record<
   string,
@@ -101,8 +102,8 @@ function createPanelStub() {
 function createPluginContext(config: Partial<PluginConfig> = {}) {
   return {
     config: {
+      batch: true,
       DeepL: { apiKey: 'test-api-key' },
-      fieldTypes: ['blocks', 'text', 'textarea'],
       ...config,
     },
     kirbyTagTypes: ['link'],
@@ -120,16 +121,23 @@ function createPluginContext(config: Partial<PluginConfig> = {}) {
 async function createContentTranslator(
   {
     fields = {},
+    cascade: cascadeQueries,
     ...options
-  }: TranslatorOptions & { fields?: Record<string, KirbyFieldProps> } = {},
+  }: BlueprintOptions & { fields?: Record<string, KirbyFieldProps> } = {},
   config: Partial<PluginConfig> = {},
 ) {
   const { useContentTranslator } = await import('../../../src/panel/composables/translation')
   const translator = useContentTranslator()
-  await translator.initializeConfig(createPluginContext(config), options)
+  await translator.initializeConfig(
+    createPluginContext(config),
+    modelOptions({ ...options, hasCascade: cascadeQueries !== undefined }),
+  )
   translator.fields.value = fields
   return translator
 }
+
+/** The options of the host's blueprint, as its view button or field sets them. */
+type BlueprintOptions = Partial<Omit<ModelOptions, 'hasCascade'>> & { cascade?: string | string[] }
 
 /**
  * Kirby's own rules, so a test asserts against them rather than against a
@@ -219,7 +227,9 @@ describe('useContentTranslator', () => {
       if (path === '__content-translator__/batch-status')
         return query?.path === 'pages/example' ? batchStatus : { ...batchStatus, lockedBy: 'Other' }
       if (path === '__content-translator__/cascade')
-        return query?.path === 'pages/example' ? cascade : []
+        return query?.path === 'pages/example'
+          ? cascade.map((model) => ({ options: modelOptions(), ...model }))
+          : []
       return cascadeModelData[path] ?? modelData
     })
     panel.api.post.mockImplementation(async (route: string, payload: Record<string, unknown>) =>
@@ -877,7 +887,18 @@ describe('useContentTranslator', () => {
   })
 
   describe('batch translation from the coverage dashboard', () => {
-    function coveragePages(statusById: Record<string, Partial<BatchStatusResponse>>) {
+    /** Initializes without the options of a host, as the dashboard has none. */
+    async function createCoverageTranslator() {
+      const { useContentTranslator } = await import('../../../src/panel/composables/translation')
+      const translator = useContentTranslator()
+      await translator.initializeConfig(createPluginContext())
+      return translator
+    }
+
+    function coveragePages(
+      statusById: Record<string, Partial<BatchStatusResponse>>,
+      optionsById: Record<string, Partial<ModelOptions>> = {},
+    ) {
       modelData.content = { text: 'Hello', teaser: 'Short' }
       const get = panel.api.get.getMockImplementation()!
       panel.api.get.mockImplementation(async (path: string, query?: Record<string, string>) => {
@@ -897,6 +918,7 @@ describe('useContentTranslator', () => {
             text: field({ type: 'text', name: 'text' }),
             teaser: field({ type: 'text', name: 'teaser' }),
           },
+          options: modelOptions(optionsById[id]),
           status: { ...batchStatus, ...statusById[id] },
           missingFields: [
             { language: 'fr', fields: ['teaser'], isTitleMissing: false, isSlugMissing: false },
@@ -906,9 +928,12 @@ describe('useContentTranslator', () => {
     }
 
     it('saves only the empty fields of each page and calls refresh instead of panel.view.reload', async () => {
-      coveragePages({ example: {}, contact: {} })
+      coveragePages(
+        { example: {}, contact: {} },
+        { example: { title: true }, contact: { title: true } },
+      )
       const refresh = vi.fn()
-      const translator = await createContentTranslator({}, { title: true })
+      const translator = await createCoverageTranslator()
 
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
@@ -937,6 +962,36 @@ describe('useContentTranslator', () => {
       expect(panel.view.isLoading).toBe(false)
     })
 
+    it('translates each page by the options of its own blueprint', async () => {
+      coveragePages({ example: {}, contact: {} }, { contact: { excludeFields: ['teaser'] } })
+      const translator = await createCoverageTranslator()
+
+      await translator.batchTranslateFromCoverage(
+        ['example', 'contact'],
+        [SECONDARY_LANGUAGE],
+        vi.fn(),
+      )
+
+      const contentByPath = Object.fromEntries(
+        batchWrite.mock.calls.map(([request]) => [request.path, request.content]),
+      )
+      expect(contentByPath).toEqual({
+        'pages/example': { teaser: 'Short (translated)' },
+        'pages/contact': {},
+      })
+    })
+
+    it('leaves the cascade of a page out', async () => {
+      cascadeIntroPage()
+      coveragePages({ example: {} }, { example: { hasCascade: true } })
+      const translator = await createCoverageTranslator()
+
+      await translator.batchTranslateFromCoverage(['example'], [SECONDARY_LANGUAGE], vi.fn())
+
+      expect(batchWrite).toHaveBeenCalledTimes(1)
+      expect(batchWrite).toHaveBeenCalledWith(expect.objectContaining({ path: 'pages/example' }))
+    })
+
     it.each([
       [
         'unsaved changes in the default language',
@@ -946,7 +1001,7 @@ describe('useContentTranslator', () => {
       ['no permission to update it', { isUpdateAllowed: false }, 'forbidden'],
     ])('reports a page with %s and translates the others', async (_, status, reportKey) => {
       coveragePages({ example: {}, contact: status })
-      const translator = await createContentTranslator()
+      const translator = await createCoverageTranslator()
 
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
@@ -966,7 +1021,7 @@ describe('useContentTranslator', () => {
 
     it('notifies coverage.nothingLeft when no selected page misses a field in the selected languages', async () => {
       coveragePages({ example: {} })
-      const translator = await createContentTranslator()
+      const translator = await createCoverageTranslator()
 
       await translator.batchTranslateFromCoverage(['example'], [THIRD_LANGUAGE], vi.fn())
 
@@ -1000,20 +1055,18 @@ describe('useContentTranslator', () => {
       ])
     })
 
-    it('keeps a field the global excludeFields names out of a cascaded model', async () => {
+    it('keeps a field out of a cascaded model that the excludeFields of its own blueprint name', async () => {
       cascadeIntroPage()
       cascade[0]!.fields.seodescription = field({
         type: 'text',
         name: 'seodescription',
       })
+      cascade[0]!.options = modelOptions({ excludeFields: ['seodescription'] })
       cascadeModelData['pages/example+intro']!.content.seodescription = 'Hand-written'
-      const translator = await createContentTranslator(
-        {
-          cascade: 'page.children',
-          fields: { text: field({ type: 'text', name: 'text' }) },
-        },
-        { excludeFields: ['seoDescription'] },
-      )
+      const translator = await createContentTranslator({
+        cascade: 'page.children',
+        fields: { text: field({ type: 'text', name: 'text' }) },
+      })
 
       await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
 
@@ -1025,6 +1078,21 @@ describe('useContentTranslator', () => {
       )
     })
 
+    it("translates a KirbyTag attribute the kirbyTags of a cascaded model's own blueprint name", async () => {
+      cascadeIntroPage()
+      cascade[0]!.fields.text = field({ type: 'textarea', name: 'text' })
+      cascade[0]!.options = modelOptions({ kirbyTags: { link: ['text'] } })
+      cascadeModelData['pages/example+intro']!.content.text = '(link: /a text: Here)'
+      const translator = await createContentTranslator({
+        cascade: 'page.children',
+        fields: { text: field({ type: 'text', name: 'text' }) },
+      })
+
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+
+      expect(translateBatch.mock.calls.flatMap(([, payload]) => payload.texts)).toContain('Here')
+    })
+
     it("translates a field of a cascaded model that only the host blueprint's excludeFields names", async () => {
       cascadeIntroPage()
       cascade[0]!.fields.seodescription = field({
@@ -1034,7 +1102,7 @@ describe('useContentTranslator', () => {
       cascadeModelData['pages/example+intro']!.content.seodescription = 'Summary'
       const translator = await createContentTranslator({
         cascade: 'page.children',
-        excludeFields: ['seoDescription'],
+        excludeFields: ['seodescription'],
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 

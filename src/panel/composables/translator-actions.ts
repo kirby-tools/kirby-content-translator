@@ -1,28 +1,25 @@
-import type { KirbyFieldProps } from 'kirby-types'
-import type { PluginContextResponse, TranslatorOptions } from '../types'
+import type { ModelResponse, PluginContextResponse, VariableOptions } from '../types'
 import type { TranslatorAction } from '../utils/actions'
 import { useContent, usePanel } from 'kirbyuse'
 import { computed, ref } from 'vue'
-import { MODEL_FIELDS_API_ROUTE } from '../constants'
+import { MODEL_API_ROUTE } from '../constants'
 import { resolveTranslatorActions } from '../utils/actions'
 import { resolveStrategyReadiness } from '../utils/strategy'
-import { resolveTranslatorConfig } from '../utils/translator-config'
+import { resolveVariableOptions } from '../utils/translator-config'
 import { useTranslationHandlers } from './handlers'
 import { useModel } from './model'
 import { useContentTranslator, useTranslationState } from './translation'
 import { useVariableTranslation } from './variables'
 
 /** Offers the actions for a model view, empty until `initialize()` resolves. */
-export function useContentTranslatorActions(options: TranslatorOptions) {
+export function useContentTranslatorActions() {
   const panel = usePanel()
   const { modelPath } = useContent()
   const { getModelData } = useModel()
   const { isTranslating } = useTranslationState()
   const translator = useContentTranslator()
   const {
-    isImportEnabled,
-    importFrom,
-    isBatchTranslationEnabled,
+    options,
     fields,
     hasAnyStrategy,
     missingStrategyMessage,
@@ -41,9 +38,9 @@ export function useContentTranslatorActions(options: TranslatorOptions) {
       languageCodes: panel.languages.map((language) => language.code),
       viewLanguageCode: panel.language.code ?? '',
       defaultLanguageCode: defaultLanguage?.code ?? '',
-      isImportEnabled: isImportEnabled.value === true,
-      importFrom: importFrom.value,
-      isBatchTranslationEnabled: isBatchTranslationEnabled.value === true,
+      isImportEnabled: options.value?.import === true,
+      importFrom: options.value?.importFrom ?? undefined,
+      isBatchTranslationEnabled: options.value?.batch === true,
       hasAnyStrategy: hasAnyStrategy.value,
       isDisabled: isTranslating.value || !isContentEditable.value,
       t: panel.t,
@@ -58,20 +55,19 @@ export function useContentTranslatorActions(options: TranslatorOptions) {
   const actions = computed(() => resolution.value?.groups ?? [])
   const hasDefaultLanguageInfo = computed(() => resolution.value?.hasDefaultLanguageInfo ?? false)
 
+  // The options come from the model's blueprint rather than from the props of
+  // the button or field that is mounted, so every run reads the same ones.
   async function initialize(context: PluginContextResponse) {
-    await Promise.all([initializeConfig(context, options), initializeFields()])
-    isInitialized.value = true
-  }
-
-  // Fetched rather than computed by the PHP `ContentTranslatorField` class: its
-  // getter would build the form that holds the field and recurse.
-  async function initializeFields() {
     const { id } = await getModelData(modelPath.value!)
-    fields.value = await panel.api.get<Record<string, KirbyFieldProps>>(
-      MODEL_FIELDS_API_ROUTE,
+    const model = await panel.api.get<ModelResponse>(
+      MODEL_API_ROUTE,
       { id: id ?? 'site' },
       { silent: true },
     )
+
+    fields.value = model.fields
+    await initializeConfig(context, model.options)
+    isInitialized.value = true
   }
 
   function run(action: TranslatorAction) {
@@ -96,7 +92,7 @@ export function useContentTranslatorActions(options: TranslatorOptions) {
 }
 
 /** Offers the variable translations for a language view, empty until `initialize()` resolves. */
-export function useVariableActions(options: TranslatorOptions) {
+export function useVariableActions(options: VariableOptions) {
   const panel = usePanel()
   const { isTranslating } = useTranslationState()
   const { translateLanguageVariables, batchTranslateLanguageVariables } =
@@ -131,8 +127,8 @@ export function useVariableActions(options: TranslatorOptions) {
   })
 
   async function initialize(context: PluginContextResponse) {
-    isBatchTranslationEnabled.value = resolveTranslatorConfig(
-      context.config,
+    isBatchTranslationEnabled.value = resolveVariableOptions(
+      context,
       options,
     ).isBatchTranslationEnabled
     const strategyReadiness = await resolveStrategyReadiness(context.config)

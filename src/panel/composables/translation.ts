@@ -1,16 +1,16 @@
 import type { KirbyFieldProps, PanelLanguageInfo } from 'kirby-types'
-import type { BatchModel, HeldBackOutcome, ModelBatchOutcome } from '../translation/batch'
+import type { BatchModel, ModelBatchOutcome } from '../translation/batch'
 import type { BatchCandidate } from '../translation/batch-plan'
-import type { KirbyTagRules, TranslationStrategy } from '../translation/types'
+import type { KirbyTagRules } from '../translation/types'
 import type {
   BatchCandidateResponse,
   BatchStatusResponse,
   BatchWriteResponse,
   CoverageMissingFieldsResponse,
+  ModelOptions,
   PluginConfig,
   PluginContextResponse,
   StrategyName,
-  TranslatorOptions,
 } from '../types'
 import { createGlobalState, useContent, usePanel } from 'kirbyuse'
 import pAll from 'p-all'
@@ -32,7 +32,6 @@ import { filterEligibleContent, isEligibleField } from '../utils/filter'
 import { translatePlural } from '../utils/i18n'
 import { isFileModelPath, isSiteModelPath, isUserModelPath } from '../utils/model-path'
 import { createStrategy, resolveStrategyReadiness } from '../utils/strategy'
-import { resolveKirbyTagRules, resolveTranslatorConfig } from '../utils/translator-config'
 import { useModel } from './model'
 import { useTranslationNotifications } from './notifications'
 
@@ -63,24 +62,16 @@ export function useContentTranslator() {
     openBatchReport,
   } = useTranslationNotifications()
 
-  // #region Configuration state
-  const isImportEnabled = ref<boolean>()
-  const importFrom = ref<string>()
-  const isBatchTranslationEnabled = ref<boolean>()
-  const isTitleTranslationEnabled = ref<boolean>()
-  const isSlugTranslationEnabled = ref<boolean>()
-  const fieldTypes = ref<string[]>([])
-  const includeFields = ref<string[]>([])
-  const excludeFields = ref<string[]>([])
-  const kirbyTags = ref<KirbyTagRules>({ types: [], attributes: {} })
-  const strategyName = ref<StrategyName>('deepl')
-  const systemPrompt = ref<string>()
-  const hasCascade = ref(false)
+  // #region Host state
+  /** Unset on the coverage dashboard, where every selected page brings its own. */
+  const options = ref<ModelOptions>()
+  const fields = ref<Record<string, KirbyFieldProps>>()
   // #endregion
 
   // #region Runtime state
-  const fields = ref<Record<string, KirbyFieldProps>>()
+  const strategyName = ref<StrategyName>('deepl')
   const config = ref<PluginConfig>()
+  const kirbyTagTypes = ref<string[]>([])
   const batchConcurrency = computed(
     () => config.value?.batchConcurrency ?? DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
   )
@@ -92,25 +83,14 @@ export function useContentTranslator() {
   // #endregion
 
   /**
-   * Assigns the configuration synchronously. The returned promise settles once
-   * the usable strategies are known – resolving them asks Kirby Copilot for its
-   * configuration.
+   * Assigns the configuration and the options of the host synchronously. The
+   * returned promise settles once the usable strategies are known – resolving
+   * them asks Kirby Copilot for its configuration.
    */
-  async function initializeConfig(context: PluginContextResponse, options: TranslatorOptions = {}) {
-    const resolvedConfig = resolveTranslatorConfig(context.config, options)
-    isImportEnabled.value = resolvedConfig.isImportEnabled
-    importFrom.value = resolvedConfig.importFrom
-    isBatchTranslationEnabled.value = resolvedConfig.isBatchTranslationEnabled
-    isTitleTranslationEnabled.value = resolvedConfig.isTitleTranslationEnabled
-    isSlugTranslationEnabled.value = resolvedConfig.isSlugTranslationEnabled
-    fieldTypes.value = resolvedConfig.fieldTypes
-    includeFields.value = resolvedConfig.includeFields
-    excludeFields.value = resolvedConfig.excludeFields
-    kirbyTags.value = resolveKirbyTagRules(context, resolvedConfig)
-    systemPrompt.value = resolvedConfig.systemPrompt
-    hasCascade.value = resolvedConfig.hasCascade
-
+  async function initializeConfig(context: PluginContextResponse, hostOptions?: ModelOptions) {
+    options.value = hostOptions
     config.value = context.config
+    kirbyTagTypes.value = context.kirbyTagTypes
     homePageId.value = context.homePageId
     errorPageId.value = context.errorPageId
 
@@ -145,22 +125,26 @@ export function useContentTranslator() {
    * Separates a configuration that rules out every field of the host from
    * content with nothing to translate.
    */
-  function hasEligibleFields(modelFields = fields.value) {
-    return Object.entries(modelFields ?? {}).some(([name, field]) =>
-      isEligibleField(name, field, {
-        fieldTypes: fieldTypes.value,
-        includeFields: includeFields.value,
-        excludeFields: excludeFields.value,
-      }),
+  function hasEligibleFields() {
+    return Object.entries(fields.value ?? {}).some(([name, field]) =>
+      isEligibleField(name, field, options.value!),
     )
   }
 
-  function describeNothingToTranslate(modelFields = fields.value) {
-    return hasEligibleFields(modelFields)
+  function describeNothingToTranslate() {
+    return hasEligibleFields()
       ? panel.t('johannschopplich.content-translator.notification.nothingToTranslate')
       : panel.t('johannschopplich.content-translator.notification.noEligibleFields', {
-          fieldTypes: fieldTypes.value.join(', '),
+          fieldTypes: options.value!.fieldTypes.join(', '),
         })
+  }
+
+  function resolveStrategy(systemPrompt: string | null) {
+    return createStrategy(strategyName.value, systemPrompt ?? config.value?.ai?.systemPrompt)
+  }
+
+  function resolveKirbyTagRules(modelOptions: ModelOptions): KirbyTagRules {
+    return { types: kirbyTagTypes.value, attributes: modelOptions.kirbyTags }
   }
 
   function labelHostField(fieldKey: string | undefined) {
@@ -193,13 +177,14 @@ export function useContentTranslator() {
   ) {
     if (!(await hasResolvedBlueprint(path))) return
 
+    const hostOptions = options.value!
     const { id, title, content } = await getModelData(path, sourceLanguage?.code)
 
     const eligibleContent = filterEligibleContent(content, {
       fields: fields.value!,
-      fieldTypes: fieldTypes.value,
-      includeFields: includeFields.value,
-      excludeFields: excludeFields.value,
+      fieldTypes: hostOptions.fieldTypes,
+      includeFields: hostOptions.includeFields,
+      excludeFields: hostOptions.excludeFields,
     })
 
     const plan = planImport({
@@ -208,8 +193,8 @@ export function useContentTranslator() {
       isFileModel: isFileModelPath(path),
       isSiteModel: isSiteModelPath(path),
       isUserModel: isUserModelPath(path),
-      isTitleTranslationEnabled: isTitleTranslationEnabled.value === true,
-      isSlugTranslationEnabled: isSlugTranslationEnabled.value === true,
+      isTitleTranslationEnabled: hostOptions.title,
+      isSlugTranslationEnabled: hostOptions.slug,
       isCurrentLanguageDefault: targetLanguage.default === true,
     })
 
@@ -269,6 +254,7 @@ export function useContentTranslator() {
       return
     }
 
+    const hostOptions = options.value!
     // Kirby's preview view titles itself "… | Preview".
     const title: string | undefined = currentContent.value.title || undefined
     const id: string = panel.view.props.id
@@ -280,16 +266,16 @@ export function useContentTranslator() {
     try {
       const contentCopy: Record<string, unknown> = JSON.parse(JSON.stringify(currentContent.value))
 
-      const strategy = createStrategy(strategyName.value, systemPrompt.value)
+      const strategy = resolveStrategy(hostOptions.systemPrompt)
 
       const contentResult = await translateContent(contentCopy, {
         strategy,
         sourceLanguage,
         targetLanguage,
-        fieldTypes: fieldTypes.value,
-        includeFields: includeFields.value,
-        excludeFields: excludeFields.value,
-        kirbyTags: kirbyTags.value,
+        fieldTypes: hostOptions.fieldTypes,
+        includeFields: hostOptions.includeFields,
+        excludeFields: hostOptions.excludeFields,
+        kirbyTags: resolveKirbyTagRules(hostOptions),
         fields: fields.value!,
       })
 
@@ -320,8 +306,8 @@ export function useContentTranslator() {
         isFileModel: isFileModelPath(path),
         isSiteModel: isSiteModelPath(path),
         isUserModel: isUserModelPath(path),
-        isTitleTranslationEnabled: isTitleTranslationEnabled.value === true,
-        isSlugTranslationEnabled: isSlugTranslationEnabled.value === true,
+        isTitleTranslationEnabled: hostOptions.title,
+        isSlugTranslationEnabled: hostOptions.slug,
         isTargetLanguageDefault: targetLanguage.default === true,
         hasTitle: Boolean(title),
       })
@@ -361,7 +347,7 @@ export function useContentTranslator() {
       let cascadeError: unknown
 
       try {
-        cascadeOutcomes = await translateCascade(path, targetLanguage, strategy)
+        cascadeOutcomes = await translateCascade(path, targetLanguage)
       } catch (error) {
         cascadeError = error
       }
@@ -464,6 +450,7 @@ export function useContentTranslator() {
           path,
           title: title ?? path,
           fields: fields.value!,
+          options: options.value!,
           status: await fetchBatchStatus(path),
         })
 
@@ -488,7 +475,7 @@ export function useContentTranslator() {
 
         return {
           models: await planBatchModels(path, host, selectedLanguages),
-          nothingToTranslateMessage: describeNothingToTranslate(host.fields),
+          nothingToTranslateMessage: describeNothingToTranslate(),
         }
       },
       () => panel.view.reload(),
@@ -496,8 +483,8 @@ export function useContentTranslator() {
   }
 
   /**
-   * Translates the empty fields of the pages with `pageIds` into the selected
-   * languages each of them misses, from their saved default language.
+   * Translates the missing fields of the pages with `pageIds` into the selected
+   * languages, from their saved default language.
    */
   async function batchTranslateFromCoverage(
     pageIds: string[],
@@ -515,13 +502,12 @@ export function useContentTranslator() {
             { silent: true },
           )
 
-          return await planBatchModels(
-            page.path,
-            await loadBatchCandidate(page),
+          return planBatchRun(await loadBatchCandidate(page), [], {
             selectedLanguages,
+            defaultLanguageCode: defaultLanguage.code,
             // A held-back page goes into the report instead of stopping the run.
-            holdBackSavedModel(page.status, defaultLanguage.code),
-          )
+            hostHeldBackOutcome: holdBackSavedModel(page.status, defaultLanguage.code),
+          })
         }),
         {
           concurrency: batchConcurrency.value,
@@ -557,10 +543,7 @@ export function useContentTranslator() {
         return
       }
 
-      const outcomes = await saveBatchModels(plan.models, {
-        strategy: createStrategy(strategyName.value, systemPrompt.value),
-        onProgress: notifyBatchProgress,
-      })
+      const outcomes = await saveBatchModels(plan.models)
       const hasSeveralModels = new Set(outcomes.map(({ model }) => model.path)).size > 1
       const labelOutcome = (outcome: ModelBatchOutcome) =>
         hasSeveralModels
@@ -608,48 +591,25 @@ export function useContentTranslator() {
     hostPath: string,
     host: BatchCandidate | undefined,
     selectedLanguages: PanelLanguageInfo[],
-    hostHeldBackOutcome?: HeldBackOutcome,
   ) {
-    const globalConfig = resolveTranslatorConfig(config.value!)
-
-    return planBatchRun(host, hasCascade.value ? await getCascadeCandidates(hostPath) : [], {
-      selectedLanguages,
-      defaultLanguageCode: defaultLanguage.code,
-      hostHeldBackOutcome,
-      settings: {
-        fieldTypes: fieldTypes.value,
-        includeFields: includeFields.value,
-        excludeFields: excludeFields.value,
-        kirbyTags: kirbyTags.value,
-        isTitleTranslationEnabled: isTitleTranslationEnabled.value === true,
-        isSlugTranslationEnabled: isSlugTranslationEnabled.value === true,
-      },
-      globalFieldLists: {
-        includeFields: globalConfig.includeFields,
-        excludeFields: globalConfig.excludeFields,
-      },
-    })
+    return planBatchRun(
+      host,
+      options.value!.hasCascade ? await getCascadeCandidates(hostPath) : [],
+      { selectedLanguages, defaultLanguageCode: defaultLanguage.code },
+    )
   }
 
-  async function saveBatchModels(
-    models: BatchModel[],
-    {
-      strategy,
-      onProgress,
-    }: {
-      strategy: TranslationStrategy
-      onProgress?: (completed: number, total: number) => void
-    },
-  ) {
+  async function saveBatchModels(models: BatchModel[]) {
     return await runBatchTranslation(models, {
       sourceLanguage: defaultLanguage,
-      strategy,
+      resolveStrategy: (model) => resolveStrategy(model.options.systemPrompt),
+      resolveKirbyTagRules,
       concurrency: batchConcurrency.value,
       write: (request) =>
         panel.api.post<BatchWriteResponse>(BATCH_WRITE_API_ROUTE, request, {
           silent: true,
         }),
-      onProgress,
+      onProgress: notifyBatchProgress,
     })
   }
 
@@ -658,17 +618,10 @@ export function useContentTranslator() {
    * and saves it. The cascade is always translated from the default language,
    * even when the host's fields came from another language.
    */
-  async function translateCascade(
-    hostPath: string,
-    targetLanguage: PanelLanguageInfo,
-    strategy: TranslationStrategy,
-  ) {
-    if (!hasCascade.value || targetLanguage.default) return []
+  async function translateCascade(hostPath: string, targetLanguage: PanelLanguageInfo) {
+    if (!options.value!.hasCascade || targetLanguage.default) return []
 
-    return await saveBatchModels(await planBatchModels(hostPath, undefined, [targetLanguage]), {
-      strategy,
-      onProgress: notifyBatchProgress,
-    })
+    return await saveBatchModels(await planBatchModels(hostPath, undefined, [targetLanguage]))
   }
 
   function fetchBatchStatus(path: string) {
@@ -684,7 +637,7 @@ export function useContentTranslator() {
    * run, or returns nothing without a cascaded model.
    */
   async function getCascadeHelp(path: string) {
-    if (!hasCascade.value) return
+    if (!options.value!.hasCascade) return
 
     let cascade: BatchCandidateResponse[]
 
@@ -761,12 +714,10 @@ export function useContentTranslator() {
   }
 
   return {
-    isImportEnabled,
-    importFrom,
-    isBatchTranslationEnabled,
+    options,
+    fields,
     strategyName,
 
-    fields,
     hasAnyStrategy,
     missingStrategyMessage,
     isContentEditable,

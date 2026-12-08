@@ -31,10 +31,10 @@ onMounted(async () => {
   }
 
   try {
-    // The global configuration, the same the coverage counts with.
-    await translator.initializeConfig(await usePluginContext())
-    isTranslationAvailable.value =
-      translator.hasAnyStrategy.value && translator.isBatchTranslationEnabled.value === true
+    const context = await usePluginContext()
+    await translator.initializeConfig(context)
+    // The plugin option alone turns the run off for the whole dashboard.
+    isTranslationAvailable.value = translator.hasAnyStrategy.value && context.config.batch
   } catch (error) {
     console.error('Failed to initialize the translation from the coverage dashboard:', error)
   }

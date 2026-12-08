@@ -14,50 +14,11 @@ use PHPUnit\Framework\Attributes\Test;
 final class ContentTranslatorFieldTest extends ApiRouteTestCase
 {
     #[Test]
-    public function toArray_exports_the_field_options(): void
-    {
-        $props = $this->formField($this->appWithField([
-            'import' => false,
-            'importFrom' => 'all',
-            'batch' => true,
-            'title' => true,
-            'slug' => false,
-            'fieldTypes' => ['text', 'writer'],
-            'includeFields' => ['intro'],
-            'excludeFields' => ['seo'],
-            'kirbyTags' => ['link' => ['text']],
-            'cascade' => 'page.files',
-            'systemPrompt' => "  Keep the brand names.\n"
-        ]))->toArray();
-
-        $expected = [
-            'batch' => true,
-            'cascade' => 'page.files',
-            'excludeFields' => ['seo'],
-            'fieldTypes' => ['text', 'writer'],
-            'import' => false,
-            'importFrom' => 'all',
-            'includeFields' => ['intro'],
-            'kirbyTags' => ['link' => ['text']],
-            'licenseDialog' => 'johannschopplich-kirby-content-translator/activate',
-            'licenseStatus' => 'inactive',
-            'slug' => false,
-            'systemPrompt' => 'Keep the brand names.',
-            'title' => true
-        ];
-
-        $this->assertSame($expected, array_intersect_key($props, $expected));
-    }
-
-    #[Test]
-    public function toArray_omits_the_options_a_blueprint_leaves_unset(): void
+    public function toArray_exports_the_license_status(): void
     {
         $props = $this->formField($this->appWithField())->toArray();
 
         $this->assertSame('inactive', $props['licenseStatus']);
-        foreach (['import', 'importFrom', 'batch', 'title', 'slug', 'fieldTypes', 'includeFields', 'excludeFields', 'kirbyTags', 'cascade', 'systemPrompt'] as $key) {
-            $this->assertArrayNotHasKey($key, $props);
-        }
     }
 
     #[Test]

@@ -14,7 +14,7 @@ final class PanelContext
      * An allowlist, because the namespace also holds closures and `Strategy`
      * instances with whatever properties their author gave them.
      */
-    private const PANEL_OPTIONS = ['batch', 'batchConcurrency', 'DeepL', 'excludeFields', 'import', 'importFrom', 'includeFields', 'kirbyTags', 'slug', 'title'];
+    private const PANEL_OPTIONS = ['batchConcurrency', 'DeepL', 'kirbyTags'];
 
     public static function config(): array
     {
@@ -28,7 +28,7 @@ final class PanelContext
             ];
         }
 
-        $panelConfig['fieldTypes'] = TranslatorConfig::fromOptions()->fieldTypes;
+        $panelConfig['batch'] = TranslatorConfig::fromOptions()->batch;
         $panelConfig['strategy'] = Translator::resolveStrategyName();
 
         if (class_exists(CopilotClient::class)) {
