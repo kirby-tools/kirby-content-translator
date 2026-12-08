@@ -17,10 +17,9 @@ final class TranslationCoverage
 {
     private const TREE_INDEX_TTL_MINUTES = 5;
 
-    public const PAGE_COVERAGE_CACHE_PREFIX = 'coverage.2.';
+    public const PAGE_COVERAGE_CACHE_PREFIX = 'coverage.3.';
 
     private readonly App $kirby;
-    private readonly TranslatorConfig $config;
 
     /** @var array<string, list<string>> Blueprint name → eligible field keys */
     private array $eligibleKeysByBlueprint = [];
@@ -29,8 +28,7 @@ final class TranslationCoverage
      * @throws LogicException When called on a single-language Kirby installation
      */
     public function __construct(
-        private readonly Pages $pages,
-        array $options = []
+        private readonly Pages $pages
     ) {
         $this->kirby = App::instance();
 
@@ -39,8 +37,6 @@ final class TranslationCoverage
                 message: 'TranslationCoverage requires a multi-language Kirby installation.',
             );
         }
-
-        $this->config = TranslatorConfig::fromOptions($options);
     }
 
     public function treeCoverage(): array
@@ -343,10 +339,11 @@ final class TranslationCoverage
      */
     private function resolveEligibleKeys(Page $page): array
     {
+        $config = TranslatorConfig::forModel($page);
         $keys = [];
 
         foreach (FieldResolver::resolveModelFields($page) as $key => $props) {
-            if ($this->config->isEligibleField($key, $props)) {
+            if ($config->isEligibleField($key, $props)) {
                 $keys[] = $key;
             }
         }

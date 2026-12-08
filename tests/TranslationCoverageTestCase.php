@@ -30,12 +30,16 @@ abstract class TranslationCoverageTestCase extends ApiRouteTestCase
         ]);
     }
 
-    protected function appWithMixedCoverageFixture(): App
+    /**
+     * @param array<string, mixed>|null $buttons
+     */
+    protected function appWithMixedCoverageFixture(array|null $buttons = null): App
     {
         return self::bootApp([
             'languages' => self::threeLanguages(),
             'blueprints' => [
                 'pages/default' => [
+                    ...($buttons !== null ? ['buttons' => $buttons] : []),
                     'fields' => [
                         'text' => ['type' => 'textarea', 'translate' => true],
                         'tags' => ['type' => 'tags', 'translate' => true],

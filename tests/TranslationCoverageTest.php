@@ -77,11 +77,11 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
 
     #[Test]
     #[DataProvider('fieldFilters')]
-    public function respects_field_name_filter(array $options): void
+    public function counts_the_fields_the_options_of_the_page_blueprint_admit(array $options): void
     {
-        $app = $this->appWithMixedCoverageFixture();
+        $app = $this->appWithMixedCoverageFixture(['content-translator' => $options, 'languages' => true]);
         $page = $app->page('fully-translated');
-        $coverage = new TranslationCoverage(new Pages([$page]), $options);
+        $coverage = new TranslationCoverage(new Pages([$page]));
         $pageCoverage = $coverage->pageCoverage($page);
 
         $this->assertSame(1, $pageCoverage['de']['translatableFieldCount']);
