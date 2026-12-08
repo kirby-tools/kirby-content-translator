@@ -50,13 +50,12 @@ final readonly class TranslatorConfig
     ) {
     }
 
-    /**
-     * Resolves the options of the model's own blueprint over the plugin
-     * options.
-     */
-    public static function forModel(ModelWithContent $model): self
+    public static function forModel(ModelWithContent $model, array $options = []): self
     {
-        return self::fromOptions(self::blueprintOptions($model));
+        return self::fromOptions([
+            ...self::blueprintOptions($model),
+            ...array_filter($options, static fn (mixed $value): bool => $value !== null)
+        ]);
     }
 
     public static function fromOptions(array $options = []): self

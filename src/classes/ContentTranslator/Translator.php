@@ -44,7 +44,7 @@ final class Translator
         $this->kirby = $model->kirby();
         $this->model = $model;
         $this->fields = FieldResolver::resolveModelFields($model);
-        $this->config = TranslatorConfig::fromOptions($options);
+        $this->config = TranslatorConfig::forModel($model, $options);
     }
 
     public function model(): Site|Page|File
@@ -168,7 +168,7 @@ final class Translator
             if ($result->translations !== []) {
                 $unitResult = self::translateUnitsWithHooks(
                     array_map(fn ($collectedTranslation): TranslationUnit => $collectedTranslation->unit, $result->translations),
-                    $strategy ?? self::resolveStrategy(),
+                    $strategy ?? self::resolveStrategy($this->config->systemPrompt),
                     $toLanguageCode,
                     $fromLanguageCode,
                 );
@@ -228,6 +228,7 @@ final class Translator
                 texts: [$originalTitle],
                 targetLanguage: $toLanguageCode,
                 sourceLanguage: $fromLanguageCode,
+                strategy: self::resolveStrategy($this->config->systemPrompt),
             );
 
             // A rejected answer hands back the source title, and writing
@@ -258,6 +259,7 @@ final class Translator
                 texts: [$this->model->slug($contentLanguageCode)],
                 targetLanguage: $toLanguageCode,
                 sourceLanguage: $fromLanguageCode,
+                strategy: self::resolveStrategy($this->config->systemPrompt),
             );
 
             return $result->rejections === [] ? $result->texts[0] : null;
@@ -463,7 +465,7 @@ final class Translator
         ]);
     }
 
-    private static function resolveStrategy(): Strategy
+    private static function resolveStrategy(string|null $systemPrompt = null): Strategy
     {
         $source = self::resolveStrategySource();
 
@@ -478,7 +480,7 @@ final class Translator
         return match ($source) {
             'deepl' => new DeepLStrategy(),
             'ai' => class_exists(CopilotClient::class)
-                ? new CopilotAIStrategy()
+                ? new CopilotAIStrategy(systemPrompt: $systemPrompt)
                 : throw new LogicException('Strategy "ai" requires the kirby-copilot plugin'),
         };
     }

@@ -638,6 +638,42 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function copy_content_keeps_a_field_the_blueprint_view_button_excludes(): void
+    {
+        $app = self::bootApp([
+            'languages' => self::threeLanguages(),
+            'blueprints' => [
+                'pages/default' => [
+                    'buttons' => ['content-translator' => ['excludeFields' => ['teaser']]],
+                    'fields' => [
+                        'text' => ['type' => 'textarea'],
+                        'teaser' => ['type' => 'text'],
+                    ],
+                ],
+            ],
+            'site' => [
+                'children' => [
+                    [
+                        'slug' => 'about',
+                        'template' => 'default',
+                        'translations' => [
+                            ['code' => 'en', 'content' => ['title' => 'About', 'text' => 'Welcome', 'teaser' => 'Teaser']],
+                            ['code' => 'de', 'content' => ['title' => 'Über uns', 'text' => 'Willkommen', 'teaser' => 'Anreißer']],
+                        ],
+                    ],
+                ],
+            ],
+            'options' => self::pluginOptions(),
+        ]);
+
+        $translator = new Translator($app->page('about'));
+        $translator->copyContent('de', 'en');
+
+        $this->assertSame('Anreißer', $translator->model()->content('de')->get('teaser')->value());
+        $this->assertSame('Welcome', $translator->model()->content('de')->get('text')->value());
+    }
+
+    #[Test]
     public function copy_content_from_non_default_language_copies_content(): void
     {
         $app = $this->appWithScalarFieldPage();

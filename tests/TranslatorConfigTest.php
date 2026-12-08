@@ -56,7 +56,7 @@ final class TranslatorConfigTest extends ApiRouteTestCase
     public function forModel_reads_the_props_of_the_view_button_over_the_plugin_options(): void
     {
         $kirby = $this->app(
-            ['buttons' => ['content-translator' => ['title' => false, 'excludeFields' => ['SEO'], 'cascade' => 'page.files'], 'languages' => true]],
+            ['buttons' => ['content-translator' => ['title' => false, 'excludeFields' => ['seo']], 'languages' => true]],
             [self::PLUGIN_OPTION_KEY => ['title' => true, 'slug' => true, 'excludeFields' => ['notes']]]
         );
 
@@ -65,7 +65,87 @@ final class TranslatorConfigTest extends ApiRouteTestCase
         $this->assertFalse($config->title);
         $this->assertTrue($config->slug);
         $this->assertSame(['seo'], $config->excludeFields);
+    }
+
+    #[Test]
+    public function forModel_reads_the_props_key_of_the_view_button(): void
+    {
+        $kirby = $this->app(['buttons' => ['content-translator' => ['props' => ['slug' => true]]]]);
+
+        $this->assertTrue(TranslatorConfig::forModel($kirby->page('about'))->slug);
+    }
+
+    #[Test]
+    public function forModel_keeps_the_blueprint_excludeFields_over_a_null_in_the_given_options(): void
+    {
+        $kirby = $this->app(['buttons' => ['content-translator' => ['excludeFields' => ['seo']]]]);
+
+        $config = TranslatorConfig::forModel($kirby->page('about'), ['excludeFields' => null]);
+
+        $this->assertSame(['seo'], $config->excludeFields);
+    }
+
+    #[Test]
+    public function fromOptions_lowercases_fieldTypes_excludeFields_and_the_kirbyTags_keys(): void
+    {
+        $this->app();
+
+        $config = TranslatorConfig::fromOptions([
+            'fieldTypes' => ['Markdown'],
+            'excludeFields' => ['SEO'],
+            'kirbyTags' => ['Link' => ['text']]
+        ]);
+
+        $this->assertSame(['markdown'], $config->fieldTypes);
+        $this->assertSame(['seo'], $config->excludeFields);
+        $this->assertSame(['link' => ['text']], $config->kirbyTags);
+    }
+
+    #[Test]
+    public function fromOptions_wraps_a_single_includeFields_cascade_or_kirbyTags_attribute_in_a_list(): void
+    {
+        $this->app();
+
+        $config = TranslatorConfig::fromOptions(['includeFields' => 'text', 'cascade' => 'page.files', 'kirbyTags' => ['link' => 'text']]);
+
+        $this->assertSame(['text'], $config->includeFields);
         $this->assertSame(['page.files'], $config->cascade);
+        $this->assertSame(['link' => ['text']], $config->kirbyTags);
+    }
+
+    #[Test]
+    public function fromOptions_drops_a_fieldTypes_member_that_is_no_string(): void
+    {
+        $this->app();
+
+        $this->assertSame(['text'], TranslatorConfig::fromOptions(['fieldTypes' => ['Text', ['blocks']]])->fieldTypes);
+    }
+
+    #[Test]
+    public function fromOptions_drops_a_kirbyTags_that_is_no_map(): void
+    {
+        $this->app();
+
+        $this->assertSame([], TranslatorConfig::fromOptions(['kirbyTags' => 'link'])->kirbyTags);
+    }
+
+    #[Test]
+    public function fromOptions_reads_the_string_false_as_an_option_turned_off(): void
+    {
+        $this->app();
+
+        $this->assertFalse(TranslatorConfig::fromOptions(['batch' => 'false'])->batch);
+    }
+
+    #[Test]
+    public function forModel_prefers_the_given_options_over_those_of_the_blueprint(): void
+    {
+        $kirby = $this->app(['buttons' => ['content-translator' => ['excludeFields' => ['seo'], 'title' => true]]]);
+
+        $config = TranslatorConfig::forModel($kirby->page('about'), ['excludeFields' => ['notes']]);
+
+        $this->assertSame(['notes'], $config->excludeFields);
+        $this->assertTrue($config->title);
     }
 
     #[Test]
