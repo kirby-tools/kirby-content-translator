@@ -113,10 +113,18 @@ return [
             'method' => 'GET',
             'action' => function () use ($kirby) {
                 $page = Find::page((string)$kirby->request()->query()->get('id'));
+                $coverage = new TranslationCoverage(new Pages([$page]));
 
                 return [
                     ...BatchTranslation::candidate($page),
-                    'missingFields' => (new TranslationCoverage(new Pages([$page])))->pageMissingFields($page)
+                    'missingFields' => $coverage->modelMissingFields($page),
+                    'cascade' => array_map(
+                        static fn (array $entry): array => [
+                            ...BatchTranslation::candidate($entry['model']),
+                            'missingFields' => $entry['missingFields']
+                        ],
+                        $coverage->incompleteCascade($page)
+                    )
                 ];
             }
         ],

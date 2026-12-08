@@ -8,27 +8,24 @@ export interface BatchCandidate extends Omit<BatchModel, 'targets' | 'isTitleCha
 }
 
 /**
- * Decides which selected languages of the host and of each cascaded model a
- * batch translation runs, and holds back the rest.
+ * Decides which selected languages a batch translation runs for the host of an
+ * open view and for each model it saves from the saved default language, and
+ * holds back the rest.
  */
 export function planBatchRun(
-  host: BatchCandidate | undefined,
-  cascade: BatchCandidate[],
+  viewHost: BatchCandidate | undefined,
+  savedModels: BatchCandidate[],
   {
     selectedLanguages,
     defaultLanguageCode,
-    hostHeldBackOutcome,
   }: {
     selectedLanguages: PanelLanguageInfo[]
     defaultLanguageCode: string
-    hostHeldBackOutcome?: HeldBackOutcome
   },
 ): BatchModel[] {
   return [
-    // The host is absent from a single-language translation, which leaves its
-    // fields in the form for review.
-    ...(host ? [planModel(host, hostHeldBackOutcome)] : []),
-    ...cascade.map((candidate) =>
+    ...(viewHost ? [planModel(viewHost)] : []),
+    ...savedModels.map((candidate) =>
       planModel(candidate, holdBackSavedModel(candidate.status, defaultLanguageCode)),
     ),
   ]

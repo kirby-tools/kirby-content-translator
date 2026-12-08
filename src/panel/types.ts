@@ -87,9 +87,14 @@ export interface CoverageMissingFields {
   isSlugMissing: boolean
 }
 
-export interface CoverageMissingFieldsResponse extends BatchCandidateResponse {
+export interface CoverageCandidateResponse extends BatchCandidateResponse {
   /** One entry per secondary language with an empty field. */
   missingFields: CoverageMissingFields[]
+}
+
+export interface CoverageMissingFieldsResponse extends CoverageCandidateResponse {
+  /** The cascaded models that miss a field. */
+  cascade: CoverageCandidateResponse[]
 }
 
 export interface BatchWriteRequest {

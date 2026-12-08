@@ -5,23 +5,30 @@ declare(strict_types = 1);
 namespace JohannSchopplich\ContentTranslator;
 
 use Kirby\Cms\App;
+use Kirby\Cms\File;
 use Kirby\Cms\Language;
 use Kirby\Cms\Page;
 use Kirby\Cms\Pages;
+use Kirby\Cms\User;
 use Kirby\Content\Content;
 use Kirby\Exception\LogicException;
-use Kirby\Uuid\PageUuid;
+use Kirby\Uuid\ModelUuid;
 use KirbyTools\Utils\FieldResolver;
 
 final class TranslationCoverage
 {
     private const TREE_INDEX_TTL_MINUTES = 5;
 
-    public const PAGE_COVERAGE_CACHE_PREFIX = 'coverage.3.';
+    public const TREE_INDEX_CACHE_KEY = 'treeIndex.2';
+
+    public const MODEL_COVERAGE_CACHE_PREFIX = 'coverage.3.';
 
     private readonly App $kirby;
 
-    /** @var array<string, list<string>> Blueprint name → eligible field keys */
+    /** @var array<string, TranslatorConfig> */
+    private array $configByBlueprint = [];
+
+    /** @var array<string, list<string>> */
     private array $eligibleKeysByBlueprint = [];
 
     /**
@@ -83,7 +90,7 @@ final class TranslationCoverage
                 'link' => $child->panel()->url(true),
                 'hasChildren' => $this->hasVisibleChildren($child, $listableIndex),
                 'incompleteDescendantCount' => $listableIndex['descendantCounts'][$childId] ?? 0,
-                'missingLanguages' => $listableIndex['incompleteIds'][$childId]['missingLanguages'] ?? [],
+                'missingLanguages' => $listableIndex['missingLanguages'][$childId] ?? [],
             ];
         }
 
@@ -93,13 +100,13 @@ final class TranslationCoverage
     /**
      * @return array<string, array{translatableFieldCount: int, translatedFieldCount: int}>
      */
-    public function pageCoverage(Page $page): array
+    public function modelCoverage(Page|File $model): array
     {
         return $this->kirby->cache('johannschopplich.content-translator')->getOrSet(
-            self::PAGE_COVERAGE_CACHE_PREFIX . self::cacheKey($page),
-            function () use ($page): array {
+            self::MODEL_COVERAGE_CACHE_PREFIX . self::cacheKey($model),
+            function () use ($model): array {
                 $defaultLanguage = $this->kirby->defaultLanguage();
-                $sourceFilledFields = $this->sourceFilledFields($page, $defaultLanguage);
+                $sourceFilledFields = $this->sourceFilledFields($model, $defaultLanguage);
 
                 if ($sourceFilledFields === []) {
                     return [];
@@ -114,7 +121,7 @@ final class TranslationCoverage
                     }
 
                     $coverage[$language->code()] = $this->languageCoverage(
-                        $page,
+                        $model,
                         $language,
                         $sourceFilledFields,
                         $translatableFieldCount
@@ -132,10 +139,10 @@ final class TranslationCoverage
      *
      * @return list<array{language: string, fields: list<string>, isTitleMissing: bool, isSlugMissing: bool}>
      */
-    public function pageMissingFields(Page $page): array
+    public function modelMissingFields(Page|File $model): array
     {
         $defaultLanguage = $this->kirby->defaultLanguage();
-        $sourceFilledFields = $this->sourceFilledFields($page, $defaultLanguage);
+        $sourceFilledFields = $this->sourceFilledFields($model, $defaultLanguage);
         $missingFieldsByLanguage = [];
 
         if ($sourceFilledFields === []) {
@@ -147,7 +154,7 @@ final class TranslationCoverage
                 continue;
             }
 
-            $content = $this->rawContent($page, $language);
+            $content = $this->rawContent($model, $language);
             $missingFields = $this->emptyKeys($content, $sourceFilledFields);
 
             if ($missingFields === []) {
@@ -165,15 +172,40 @@ final class TranslationCoverage
         return $missingFieldsByLanguage;
     }
 
-    public static function cacheKey(Page $page): string
+    /**
+     * @return list<array{model: Page|File, missingFields: list<array{language: string, fields: list<string>, isTitleMissing: bool, isSlugMissing: bool}>}>
+     */
+    public function incompleteCascade(Page $host): array
     {
-        return PageUuid::retrieveId($page) ?? $page->id();
+        $incompleteCascade = [];
+
+        foreach ($this->cascade($host) as $path => $model) {
+            if (!Cascade::isAvailable($path)) {
+                continue;
+            }
+
+            $missingFields = $this->modelMissingFields($model);
+
+            if ($missingFields !== []) {
+                $incompleteCascade[] = ['model' => $model, 'missingFields' => $missingFields];
+            }
+        }
+
+        return $incompleteCascade;
     }
 
+    public static function cacheKey(Page|File $model): string
+    {
+        return ModelUuid::retrieveId($model) ?? $model->id();
+    }
+
+    /**
+     * @return array{languages: list<array{code: string, name: string, incompletePageCount: int, percentage: int}>, incompleteIds: array<string, array{missingLanguageCodes: list<string>, cascade: array<string, list<string>>}>}
+     */
     private function treeIndex(): array
     {
         return $this->kirby->cache('johannschopplich.content-translator')->getOrSet(
-            'treeIndex',
+            self::TREE_INDEX_CACHE_KEY,
             function (): array {
                 $defaultLanguage = $this->kirby->defaultLanguage();
                 $languages = [];
@@ -193,37 +225,36 @@ final class TranslationCoverage
                     ];
                 }
 
-                foreach ($this->pages as $page) {
-                    $pageCoverage = $this->pageCoverage($page);
+                foreach ($this->hosts() as ['host' => $host, 'cascade' => $cascade]) {
+                    $missingLanguageCodesByPath = [];
 
-                    if ($pageCoverage === []) {
+                    foreach (['' => $host, ...$cascade] as $path => $model) {
+                        foreach ($this->modelCoverage($model) as $langCode => $coverage) {
+                            if (!isset($languages[$langCode])) {
+                                continue;
+                            }
+
+                            $translatableFieldCounts[$langCode] = ($translatableFieldCounts[$langCode] ?? 0) + $coverage['translatableFieldCount'];
+                            $translatedFieldCounts[$langCode] = ($translatedFieldCounts[$langCode] ?? 0) + $coverage['translatedFieldCount'];
+
+                            if ($coverage['translatedFieldCount'] < $coverage['translatableFieldCount']) {
+                                $missingLanguageCodesByPath[$path][] = $langCode;
+                            }
+                        }
+                    }
+
+                    if ($missingLanguageCodesByPath === []) {
                         continue;
                     }
 
-                    $missingLanguages = [];
-
-                    foreach ($pageCoverage as $langCode => $coverage) {
-                        if (!isset($languages[$langCode])) {
-                            continue;
-                        }
-
-                        $translatableFieldCounts[$langCode] = ($translatableFieldCounts[$langCode] ?? 0) + $coverage['translatableFieldCount'];
-                        $translatedFieldCounts[$langCode] = ($translatedFieldCounts[$langCode] ?? 0) + $coverage['translatedFieldCount'];
-
-                        if ($coverage['translatedFieldCount'] < $coverage['translatableFieldCount']) {
-                            $languages[$langCode]['incompletePageCount']++;
-                            $missingLanguages[] = [
-                                'code' => $langCode,
-                                'name' => $languages[$langCode]['name'],
-                            ];
-                        }
+                    foreach (array_unique(array_merge(...array_values($missingLanguageCodesByPath))) as $langCode) {
+                        $languages[$langCode]['incompletePageCount']++;
                     }
 
-                    if ($missingLanguages !== []) {
-                        $incompleteIds[$page->id()] = [
-                            'missingLanguages' => $missingLanguages,
-                        ];
-                    }
+                    $incompleteIds[$host->id()] = [
+                        'missingLanguageCodes' => $missingLanguageCodesByPath[''] ?? [],
+                        'cascade' => array_diff_key($missingLanguageCodesByPath, ['' => true]),
+                    ];
                 }
 
                 foreach ($languages as $langCode => &$lang) {
@@ -243,17 +274,61 @@ final class TranslationCoverage
     }
 
     /**
+     * Groups the pages into hosts with their cascade, so every model counts
+     * once. A model belongs to the first host that names it, and a page that is
+     * already a host stays one.
+     *
+     * @return list<array{host: Page, cascade: array<string, Page|File>}>
+     */
+    private function hosts(): array
+    {
+        $cascadeByHostPath = [];
+        $hostPathByModelPath = [];
+
+        foreach ($this->pages as $page) {
+            $path = BatchTranslation::path($page);
+
+            if (isset($hostPathByModelPath[$path]) || $this->config($page)->cascade === []) {
+                continue;
+            }
+
+            $cascadeByHostPath[$path] = [];
+
+            foreach ($this->cascade($page) as $modelPath => $model) {
+                if (isset($cascadeByHostPath[$modelPath]) || isset($hostPathByModelPath[$modelPath])) {
+                    continue;
+                }
+
+                $hostPathByModelPath[$modelPath] = $path;
+                $cascadeByHostPath[$path][$modelPath] = $model;
+            }
+        }
+
+        $hosts = [];
+
+        foreach ($this->pages as $page) {
+            $path = BatchTranslation::path($page);
+
+            if (!isset($hostPathByModelPath[$path])) {
+                $hosts[] = ['host' => $page, 'cascade' => $cascadeByHostPath[$path] ?? []];
+            }
+        }
+
+        return $hosts;
+    }
+
+    /**
      * Narrows the tree index, which is cached across users, to the incomplete
      * pages the current user may list and the ancestors leading to them. A page
      * counts only when it and every ancestor are listable, like in the Panel's
      * page tree.
      *
-     * @return array{incompleteIds: array<string, array{missingLanguages: array<int, array{code: string, name: string}>}>, visibleIds: array<string, true>, descendantCounts: array<string, int>}
+     * @return array{missingLanguages: array<string, list<array{code: string, name: string}>>, visibleIds: array<string, true>, descendantCounts: array<string, int>}
      */
     private function listableIndex(array $treeIndex): array
     {
         $isListableById = [];
-        $incompleteIds = [];
+        $missingLanguages = [];
         $visibleIds = [];
         $descendantCounts = [];
 
@@ -272,7 +347,25 @@ final class TranslationCoverage
                 $pathIds[] = $path;
             }
 
-            $incompleteIds[$id] = $entry;
+            $missingLanguageCodes = $entry['missingLanguageCodes'];
+
+            foreach ($entry['cascade'] as $modelPath => $modelLanguageCodes) {
+                if (Cascade::isAvailable($modelPath)) {
+                    $missingLanguageCodes = [...$missingLanguageCodes, ...$modelLanguageCodes];
+                }
+            }
+
+            if ($missingLanguageCodes === []) {
+                continue;
+            }
+
+            $missingLanguages[$id] = array_values(array_filter(
+                array_map(
+                    static fn (array $language): array => ['code' => $language['code'], 'name' => $language['name']],
+                    $treeIndex['languages']
+                ),
+                static fn (array $language): bool => in_array($language['code'], $missingLanguageCodes, true)
+            ));
             $visibleIds[$id] = true;
             array_pop($pathIds);
 
@@ -283,10 +376,24 @@ final class TranslationCoverage
         }
 
         return [
-            'incompleteIds' => $incompleteIds,
+            'missingLanguages' => $missingLanguages,
             'visibleIds' => $visibleIds,
             'descendantCounts' => $descendantCounts,
         ];
+    }
+
+    /**
+     * Leaves out the files of users: their Panel path depends on who is logged
+     * in, which the tree index cached for all users cannot hold.
+     *
+     * @return array<string, Page|File>
+     */
+    private function cascade(Page $host): array
+    {
+        return array_filter(
+            Cascade::namedModels($host),
+            static fn (Page|File $model): bool => !$model->parent() instanceof User
+        );
     }
 
     private function hasVisibleChildren(Page $page, array $listableIndex): bool
@@ -306,9 +413,9 @@ final class TranslationCoverage
      *
      * @return array<string>
      */
-    private function sourceFilledFields(Page $page, Language $defaultLanguage): array
+    private function sourceFilledFields(Page|File $model, Language $defaultLanguage): array
     {
-        $defaultContent = $this->rawContent($page, $defaultLanguage);
+        $defaultContent = $this->rawContent($model, $defaultLanguage);
 
         if ($defaultContent === null) {
             return [];
@@ -316,7 +423,7 @@ final class TranslationCoverage
 
         $sourceFilledFields = [];
 
-        foreach ($this->eligibleKeys($page) as $key) {
+        foreach ($this->eligibleKeys($model) as $key) {
             if ($defaultContent->get($key)->isNotEmpty()) {
                 $sourceFilledFields[] = $key;
             }
@@ -328,21 +435,21 @@ final class TranslationCoverage
     /**
      * @return list<string>
      */
-    private function eligibleKeys(Page $page): array
+    private function eligibleKeys(Page|File $model): array
     {
-        return $this->eligibleKeysByBlueprint[$page->blueprint()->name()]
-            ??= $this->resolveEligibleKeys($page);
+        return $this->eligibleKeysByBlueprint[$model->blueprint()->name()]
+            ??= $this->resolveEligibleKeys($model);
     }
 
     /**
      * @return list<string>
      */
-    private function resolveEligibleKeys(Page $page): array
+    private function resolveEligibleKeys(Page|File $model): array
     {
-        $config = TranslatorConfig::forModel($page);
+        $config = $this->config($model);
         $keys = [];
 
-        foreach (FieldResolver::resolveModelFields($page) as $key => $props) {
+        foreach (FieldResolver::resolveModelFields($model) as $key => $props) {
             if ($config->isEligibleField($key, $props)) {
                 $keys[] = $key;
             }
@@ -351,16 +458,22 @@ final class TranslationCoverage
         return $keys;
     }
 
+    private function config(Page|File $model): TranslatorConfig
+    {
+        return $this->configByBlueprint[$model->blueprint()->name()]
+            ??= TranslatorConfig::forModel($model);
+    }
+
     /**
      * @return array{translatableFieldCount: int, translatedFieldCount: int}
      */
     private function languageCoverage(
-        Page $page,
+        Page|File $model,
         Language $language,
         array $sourceFilledFields,
         int $translatableFieldCount
     ): array {
-        $missingFields = $this->emptyKeys($this->rawContent($page, $language), $sourceFilledFields);
+        $missingFields = $this->emptyKeys($this->rawContent($model, $language), $sourceFilledFields);
 
         return [
             'translatableFieldCount' => $translatableFieldCount,
@@ -372,13 +485,13 @@ final class TranslationCoverage
      * Reads a language's content _without_ default-language fallback, or
      * nothing when the language has no content of its own.
      */
-    private function rawContent(Page $page, Language $language): Content|null
+    private function rawContent(Page|File $model, Language $language): Content|null
     {
-        $fields = $page->version()->read($language);
+        $fields = $model->version()->read($language);
 
         return $fields === null
             ? null
-            : new Content(parent: $page, data: $fields, normalize: false);
+            : new Content(parent: $model, data: $fields, normalize: false);
     }
 
     /**

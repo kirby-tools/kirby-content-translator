@@ -923,6 +923,13 @@ describe('useContentTranslator', () => {
           missingFields: [
             { language: 'fr', fields: ['teaser'], isTitleMissing: false, isSlugMissing: false },
           ],
+          cascade: cascade.map((model) => ({
+            options: modelOptions(),
+            ...model,
+            missingFields: [
+              { language: 'fr', fields: ['text'], isTitleMissing: false, isSlugMissing: false },
+            ],
+          })),
         }
       })
     }
@@ -981,15 +988,41 @@ describe('useContentTranslator', () => {
       })
     })
 
-    it('leaves the cascade of a page out', async () => {
+    it('saves the empty fields of a cascaded model along with its page', async () => {
       cascadeIntroPage()
-      coveragePages({ example: {} }, { example: { hasCascade: true } })
+      cascade[0]!.fields.teaser = field({ type: 'text', name: 'teaser' })
+      cascadeModelData['pages/example+intro']!.content.teaser = 'Filled'
+      coveragePages({ example: {} })
       const translator = await createCoverageTranslator()
 
       await translator.batchTranslateFromCoverage(['example'], [SECONDARY_LANGUAGE], vi.fn())
 
-      expect(batchWrite).toHaveBeenCalledTimes(1)
-      expect(batchWrite).toHaveBeenCalledWith(expect.objectContaining({ path: 'pages/example' }))
+      expect(batchWrite).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: 'pages/example+intro',
+          language: 'fr',
+          content: { text: 'Welcome (translated)' },
+        }),
+      )
+    })
+
+    it('loads and saves a cascaded model once that two selected pages name', async () => {
+      cascadeIntroPage()
+      coveragePages({ example: {}, contact: {} })
+      const translator = await createCoverageTranslator()
+
+      await translator.batchTranslateFromCoverage(
+        ['example', 'contact'],
+        [SECONDARY_LANGUAGE],
+        vi.fn(),
+      )
+
+      expect(
+        panel.api.get.mock.calls.filter(([path]) => path === 'pages/example+intro'),
+      ).toHaveLength(1)
+      expect(
+        batchWrite.mock.calls.filter(([request]) => request.path === 'pages/example+intro'),
+      ).toHaveLength(1)
     })
 
     it.each([

@@ -24,7 +24,7 @@ import {
 } from '../constants'
 import { translateContent, translateTitle } from '../translation'
 import { runBatchTranslation } from '../translation/batch'
-import { holdBackSavedModel, planBatchRun } from '../translation/batch-plan'
+import { planBatchRun } from '../translation/batch-plan'
 import { planImport, planSingleTranslation } from '../translation/plan'
 import { fieldLabel, shouldReportBatchOutcome } from '../translation/report'
 import { mergeTranslationResults, reportRejections } from '../translation/result'
@@ -483,8 +483,8 @@ export function useContentTranslator() {
   }
 
   /**
-   * Translates the missing fields of the pages with `pageIds` into the selected
-   * languages, from their saved default language.
+   * Translates the missing fields of the pages with `pageIds` and of their
+   * cascade into the selected languages, from their saved default language.
    */
   async function batchTranslateFromCoverage(
     pageIds: string[],
@@ -494,26 +494,27 @@ export function useContentTranslator() {
     if (panel.view.isLoading || isTranslating.value) return
 
     await runBatch(async () => {
-      const modelsByPage = await pAll(
-        pageIds.map((pageId) => async () => {
-          const page = await panel.api.get<CoverageMissingFieldsResponse>(
-            COVERAGE_MISSING_FIELDS_API_ROUTE,
-            { id: pageId },
-            { silent: true },
-          )
-
-          return planBatchRun(await loadBatchCandidate(page), [], {
-            selectedLanguages,
-            defaultLanguageCode: defaultLanguage.code,
-            // A held-back page goes into the report instead of stopping the run.
-            hostHeldBackOutcome: holdBackSavedModel(page.status, defaultLanguage.code),
-          })
-        }),
-        {
-          concurrency: batchConcurrency.value,
-        },
+      const pages = await pAll(
+        pageIds.map(
+          (pageId) => () =>
+            panel.api.get<CoverageMissingFieldsResponse>(
+              COVERAGE_MISSING_FIELDS_API_ROUTE,
+              { id: pageId },
+              { silent: true },
+            ),
+        ),
+        { concurrency: batchConcurrency.value },
       )
-      const models = modelsByPage.flat()
+      // Two selected pages can name the same model in their cascade.
+      const responsesByPath = new Map(
+        pages.flatMap((page) => [page, ...page.cascade]).map((model) => [model.path, model]),
+      )
+      // A held-back page goes into the report instead of stopping the run.
+      const models = planBatchRun(
+        undefined,
+        await loadBatchCandidates([...responsesByPath.values()]),
+        { selectedLanguages, defaultLanguageCode: defaultLanguage.code },
+      )
 
       return {
         models,
@@ -594,7 +595,7 @@ export function useContentTranslator() {
   ) {
     return planBatchRun(
       host,
-      options.value!.hasCascade ? await getCascadeCandidates(hostPath) : [],
+      options.value!.hasCascade ? await loadBatchCandidates(await fetchCascade(hostPath)) : [],
       { selectedLanguages, defaultLanguageCode: defaultLanguage.code },
     )
   }
@@ -686,14 +687,10 @@ export function useContentTranslator() {
       : (countLabels[0] ?? '')
   }
 
-  async function getCascadeCandidates(hostPath: string): Promise<BatchCandidate[]> {
-    const cascade = await fetchCascade(hostPath)
-
+  async function loadBatchCandidates<Model extends BatchCandidateResponse>(models: Model[]) {
     return await pAll(
-      cascade.map((model) => () => loadBatchCandidate(model)),
-      {
-        concurrency: batchConcurrency.value,
-      },
+      models.map((model) => () => loadBatchCandidate(model)),
+      { concurrency: batchConcurrency.value },
     )
   }
 

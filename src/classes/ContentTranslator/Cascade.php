@@ -13,9 +13,24 @@ use Kirby\Exception\NotFoundException;
 final class Cascade
 {
     /**
-     * @return array<string, ModelWithContent>
+     * @return array<string, Page|File>
      */
     public static function models(ModelWithContent $host): array
+    {
+        return array_filter(
+            self::namedModels($host),
+            self::isAvailable(...),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+    /**
+     * Returns the models the host's cascade names, whatever the user may do
+     * with them: a query reaches models regardless of permissions.
+     *
+     * @return array<string, Page|File> Keyed by Panel API path
+     */
+    public static function namedModels(ModelWithContent $host): array
     {
         $hostPath = BatchTranslation::path($host);
         $models = [];
@@ -35,16 +50,9 @@ final class Cascade
 
                 $path = BatchTranslation::path($candidate);
 
-                if ($path === $hostPath) {
-                    continue;
+                if ($path !== $hostPath) {
+                    $models[$path] = $candidate;
                 }
-
-                // A query reaches models regardless of the user's permissions.
-                if (!self::isReachable($path) || !$candidate->guards()->isAvailable('update')) {
-                    continue;
-                }
-
-                $models[$path] = $candidate;
             }
         }
 
@@ -53,14 +61,14 @@ final class Cascade
 
     /**
      * Checks that Kirby's API resolves the path for the user, as it has to when
-     * the Panel loads and saves the model. That rules out more than the model's
-     * own `access` option, such as a file of a page the user cannot access.
+     * the Panel loads and saves the model. Resolving rules out more than the
+     * model's own `access` option, such as a file of a page the user cannot
+     * access.
      */
-    private static function isReachable(string $path): bool
+    public static function isAvailable(string $path): bool
     {
         try {
-            Find::parent($path);
-            return true;
+            return Find::parent($path)->guards()->isAvailable('update');
         } catch (NotFoundException) {
             return false;
         }

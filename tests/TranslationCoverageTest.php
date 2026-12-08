@@ -19,12 +19,12 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture();
         $page = $app->page('fully-translated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(2, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(2, $pageCoverage['de']['translatedFieldCount']);
-        $this->assertSame(2, $pageCoverage['fr']['translatableFieldCount']);
-        $this->assertSame(2, $pageCoverage['fr']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(2, $modelCoverage['de']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['fr']['translatableFieldCount']);
+        $this->assertSame(2, $modelCoverage['fr']['translatedFieldCount']);
     }
 
     #[Test]
@@ -33,13 +33,13 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture();
         $page = $app->page('partially-translated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(2, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(1, $pageCoverage['de']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatedFieldCount']);
 
-        $this->assertSame(2, $pageCoverage['fr']['translatableFieldCount']);
-        $this->assertSame(0, $pageCoverage['fr']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['fr']['translatableFieldCount']);
+        $this->assertSame(0, $modelCoverage['fr']['translatedFieldCount']);
     }
 
     #[Test]
@@ -48,12 +48,12 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture();
         $page = $app->page('untranslated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(2, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(0, $pageCoverage['de']['translatedFieldCount']);
-        $this->assertSame(2, $pageCoverage['fr']['translatableFieldCount']);
-        $this->assertSame(0, $pageCoverage['fr']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(0, $modelCoverage['de']['translatedFieldCount']);
+        $this->assertSame(2, $modelCoverage['fr']['translatableFieldCount']);
+        $this->assertSame(0, $modelCoverage['fr']['translatedFieldCount']);
     }
 
     #[Test]
@@ -63,7 +63,7 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $page = $app->page('no-fields');
         $coverage = new TranslationCoverage(new Pages([$page]));
 
-        $this->assertSame([], $coverage->pageCoverage($page));
+        $this->assertSame([], $coverage->modelCoverage($page));
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */
@@ -82,10 +82,10 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture(['content-translator' => $options, 'languages' => true]);
         $page = $app->page('fully-translated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(1, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(1, $pageCoverage['de']['translatedFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatedFieldCount']);
     }
 
     #[Test]
@@ -94,11 +94,11 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture();
         $page = $app->page('fully-translated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertArrayNotHasKey('en', $pageCoverage);
-        $this->assertArrayHasKey('de', $pageCoverage);
-        $this->assertArrayHasKey('fr', $pageCoverage);
+        $this->assertArrayNotHasKey('en', $modelCoverage);
+        $this->assertArrayHasKey('de', $modelCoverage);
+        $this->assertArrayHasKey('fr', $modelCoverage);
     }
 
     #[Test]
@@ -107,10 +107,10 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithEmptyBlocksTranslationFixture();
         $page = $app->page('page');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(1, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(0, $pageCoverage['de']['translatedFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(0, $modelCoverage['de']['translatedFieldCount']);
     }
 
     #[Test]
@@ -120,7 +120,7 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $page = $app->page('stub');
         $coverage = new TranslationCoverage(new Pages([$page]));
 
-        $this->assertSame([], $coverage->pageCoverage($page));
+        $this->assertSame([], $coverage->modelCoverage($page));
         $this->assertSame([], $coverage->treeCoverage()['tree']);
     }
 
@@ -130,10 +130,10 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithPartiallyFilledSourceFixture();
         $page = $app->page('partial-source');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $pageCoverage = $coverage->pageCoverage($page);
+        $modelCoverage = $coverage->modelCoverage($page);
 
-        $this->assertSame(1, $pageCoverage['de']['translatableFieldCount']);
-        $this->assertSame(1, $pageCoverage['de']['translatedFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatableFieldCount']);
+        $this->assertSame(1, $modelCoverage['de']['translatedFieldCount']);
     }
 
     #[Test]
@@ -142,10 +142,10 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithMixedCoverageFixture();
         $page = $app->page('fully-translated');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $coverage->pageCoverage($page);
+        $coverage->modelCoverage($page);
 
-        $this->assertNotNull($app->cache('johannschopplich.content-translator')->get(TranslationCoverage::PAGE_COVERAGE_CACHE_PREFIX . 'fully-translated'));
-        $this->assertNull($app->cache('pages')->get(TranslationCoverage::PAGE_COVERAGE_CACHE_PREFIX . 'fully-translated'));
+        $this->assertNotNull($app->cache('johannschopplich.content-translator')->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'fully-translated'));
+        $this->assertNull($app->cache('pages')->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'fully-translated'));
     }
 
     #[Test]
@@ -154,11 +154,11 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $app = $this->appWithUuidPageFixture();
         $page = $app->page('home');
         $coverage = new TranslationCoverage(new Pages([$page]));
-        $coverage->pageCoverage($page);
+        $coverage->modelCoverage($page);
 
         $cache = $app->cache('johannschopplich.content-translator');
-        $this->assertNotNull($cache->get(TranslationCoverage::PAGE_COVERAGE_CACHE_PREFIX . 'abc123'));
-        $this->assertNull($cache->get(TranslationCoverage::PAGE_COVERAGE_CACHE_PREFIX . 'home'));
+        $this->assertNotNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'abc123'));
+        $this->assertNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'home'));
     }
 
     #[Test]
