@@ -37,11 +37,11 @@ _Avoid_: string translation, variable sync
 ### Models
 
 **Host**:
-The model a run starts from: the one whose view is open, or each page selected on the coverage dashboard.
+The model a run starts from: the one whose view is open, or a page the coverage dashboard lists.
 _Avoid_: parent, owner
 
 **Cascade**:
-The models a run started from a view translates along with its host, named by the host's options and always saved directly.
+The models a run translates along with its host, named by the host's options.
 _Avoid_: related models, children, linked models
 
 **Options**:
