@@ -21,6 +21,7 @@ describe("collectTranslations", () => {
       "layout",
       "structure",
       "object",
+      "entries",
       "markdown",
       "table",
     ] as const,
@@ -226,6 +227,56 @@ describe("collectTranslations", () => {
 
       expect(translations).toHaveLength(1);
       expect(translations[0]!.unit.text).toBe("Nested");
+    });
+
+    it("translates the entries of an entries field whose entry field is text", () => {
+      const content = {
+        highlights: ["Fast", "Small"],
+        links: ["https://example.com"],
+      };
+      const fields = {
+        highlights: field({
+          type: "entries",
+          name: "highlights",
+          field: field({ type: "text", name: "0" }),
+        }),
+        links: field({
+          type: "entries",
+          name: "links",
+          field: field({ type: "url", name: "0" }),
+        }),
+      };
+
+      const { translations } = collectTranslations(content, {
+        ...defaultOptions,
+        fields,
+      });
+
+      expect(translations.map((t) => t.unit.text)).toEqual(["Fast", "Small"]);
+
+      translations[0]!.apply("Schnell");
+      translations[1]!.apply("Klein");
+
+      expect(content.highlights).toEqual(["Schnell", "Klein"]);
+    });
+
+    it("skips an entries field whose entry field type is not in fieldTypes", () => {
+      const content = { highlights: ["Fast", "Small"] };
+      const fields = {
+        highlights: field({
+          type: "entries",
+          name: "highlights",
+          field: field({ type: "text", name: "0" }),
+        }),
+      };
+
+      const { translations } = collectTranslations(content, {
+        ...defaultOptions,
+        fieldTypes: ["entries"],
+        fields,
+      });
+
+      expect(translations).toHaveLength(0);
     });
 
     it("translates table cells inside block content", () => {

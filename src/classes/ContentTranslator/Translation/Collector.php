@@ -106,13 +106,13 @@ final class Collector
     }
 
     /**
-     * @param array<string, mixed> $node
+     * @param array<int|string, mixed> $node
      * @param array<string, mixed> $field
      */
-    private function collectFromField(array &$node, string $fieldName, mixed $value, array $field, string|null $parentFieldKey = null): void
+    private function collectFromField(array &$node, int|string $key, mixed $value, array $field, string|null $parentFieldKey = null): void
     {
         $fieldType = $field['type'];
-        $fieldKey = $parentFieldKey !== null ? $parentFieldKey . '.' . $fieldName : $fieldName;
+        $fieldKey = $parentFieldKey !== null ? $parentFieldKey . '.' . $key : $key;
 
         if (in_array($fieldType, ['list', 'text', 'writer'], true)) {
             $text = (string)$value;
@@ -125,8 +125,8 @@ final class Collector
                     text: $text,
                     fieldKey: $fieldKey,
                 ),
-                writeBack: function (string $translation) use (&$node, $fieldName): void {
-                    $node[$fieldName] = $translation;
+                writeBack: function (string $translation) use (&$node, $key): void {
+                    $node[$key] = $translation;
                 },
             );
 
@@ -154,8 +154,8 @@ final class Collector
                 );
             }
 
-            $this->finalizers[] = function () use (&$node, $fieldName, $restore, &$translatedUnitTexts): void {
-                $node[$fieldName] = $restore($translatedUnitTexts);
+            $this->finalizers[] = function () use (&$node, $key, $restore, &$translatedUnitTexts): void {
+                $node[$key] = $restore($translatedUnitTexts);
             };
 
             return;
@@ -177,8 +177,8 @@ final class Collector
                     text: implode(' | ', $items),
                     fieldKey: $fieldKey,
                 ),
-                writeBack: function (string $translation) use (&$node, $fieldName): void {
-                    $node[$fieldName] = implode(', ', array_map('trim', explode('|', $translation)));
+                writeBack: function (string $translation) use (&$node, $key): void {
+                    $node[$key] = implode(', ', array_map('trim', explode('|', $translation)));
                 },
             );
 
@@ -192,13 +192,13 @@ final class Collector
                 if ($decodedValue === null) {
                     return;
                 }
-                $node[$fieldName] = $decodedValue;
+                $node[$key] = $decodedValue;
             }
-            if (!is_array($node[$fieldName])) {
+            if (!is_array($node[$key])) {
                 return;
             }
 
-            foreach ($node[$fieldName] as $rowIndex => $row) {
+            foreach ($node[$key] as $rowIndex => $row) {
                 if (!is_array($row)) {
                     continue;
                 }
@@ -211,15 +211,46 @@ final class Collector
                             text: $cell,
                             fieldKey: $fieldKey . '[' . $rowIndex . '][' . $colIndex . ']',
                         ),
-                        writeBack: function (string $translation) use (&$node, $fieldName, $rowIndex, $colIndex): void {
-                            $node[$fieldName][$rowIndex][$colIndex] = $translation;
+                        writeBack: function (string $translation) use (&$node, $key, $rowIndex, $colIndex): void {
+                            $node[$key][$rowIndex][$colIndex] = $translation;
                         },
                     );
                 }
             }
 
             if ($shouldReencode) {
-                $this->queueEncode($node, $fieldName, 'yaml');
+                $this->queueEncode($node, $key, 'yaml');
+            }
+
+            return;
+        }
+
+        if ($fieldType === 'entries') {
+            $entryField = $field['field'];
+            if (!in_array($entryField['type'], $this->config->fieldTypes, true)) {
+                return;
+            }
+
+            $shouldReencode = is_string($value);
+            if ($shouldReencode) {
+                $decodedValue = self::decodeYaml($value);
+                if ($decodedValue === null) {
+                    return;
+                }
+                $node[$key] = $decodedValue;
+            }
+            if (!is_array($node[$key])) {
+                return;
+            }
+
+            foreach ($node[$key] as $entryIndex => $entry) {
+                if (is_string($entry)) {
+                    $this->collectFromField($node[$key], $entryIndex, $entry, $entryField, $fieldKey);
+                }
+            }
+
+            if ($shouldReencode) {
+                $this->queueEncode($node, $key, 'yaml');
             }
 
             return;
@@ -232,13 +263,13 @@ final class Collector
                 if ($decodedValue === null) {
                     return;
                 }
-                $node[$fieldName] = $decodedValue;
+                $node[$key] = $decodedValue;
             }
-            if (!is_array($node[$fieldName])) {
+            if (!is_array($node[$key])) {
                 return;
             }
 
-            foreach ($node[$fieldName] as &$item) {
+            foreach ($node[$key] as &$item) {
                 if (!is_array($item)) {
                     continue;
                 }
@@ -248,7 +279,7 @@ final class Collector
             unset($item);
 
             if ($shouldReencode) {
-                $this->queueEncode($node, $fieldName, 'yaml');
+                $this->queueEncode($node, $key, 'yaml');
             }
 
             return;
@@ -261,16 +292,16 @@ final class Collector
                 if ($decodedValue === null) {
                     return;
                 }
-                $node[$fieldName] = $decodedValue;
+                $node[$key] = $decodedValue;
             }
-            if (!is_array($node[$fieldName]) || !A::isAssociative($node[$fieldName])) {
+            if (!is_array($node[$key]) || !A::isAssociative($node[$key])) {
                 return;
             }
 
-            $this->collectFromObject($node[$fieldName], $field['fields'] ?? [], $fieldKey);
+            $this->collectFromObject($node[$key], $field['fields'] ?? [], $fieldKey);
 
             if ($shouldReencode) {
-                $this->queueEncode($node, $fieldName, 'yaml');
+                $this->queueEncode($node, $key, 'yaml');
             }
 
             return;
@@ -279,15 +310,15 @@ final class Collector
         if ($fieldType === 'blocks') {
             $shouldReencode = is_string($value);
             if ($shouldReencode) {
-                $node[$fieldName] = self::decodeJson($value, $fieldType, $fieldKey);
+                $node[$key] = self::decodeJson($value, $fieldType, $fieldKey);
             }
-            if (!is_array($node[$fieldName])) {
+            if (!is_array($node[$key])) {
                 return;
             }
 
             $fieldsets = $field['fieldsets'] ?? [];
 
-            foreach ($node[$fieldName] as &$block) {
+            foreach ($node[$key] as &$block) {
                 if (!self::isBlockTranslatable($block)) {
                     continue;
                 }
@@ -301,7 +332,7 @@ final class Collector
             unset($block);
 
             if ($shouldReencode) {
-                $this->queueEncode($node, $fieldName, 'json');
+                $this->queueEncode($node, $key, 'json');
             }
 
             return;
@@ -310,17 +341,17 @@ final class Collector
         if ($fieldType === 'layout') {
             $shouldReencode = is_string($value);
             if ($shouldReencode) {
-                $node[$fieldName] = self::decodeJson($value, $fieldType, $fieldKey);
+                $node[$key] = self::decodeJson($value, $fieldType, $fieldKey);
             }
-            if (!is_array($node[$fieldName])) {
+            if (!is_array($node[$key])) {
                 return;
             }
 
             $fieldsets = $field['fieldsets'] ?? [];
-            foreach (array_keys($node[$fieldName]) as $layoutIndex) {
-                foreach (array_keys($node[$fieldName][$layoutIndex]['columns'] ?? []) as $columnIndex) {
-                    foreach (array_keys($node[$fieldName][$layoutIndex]['columns'][$columnIndex]['blocks'] ?? []) as $blockIndex) {
-                        $block = $node[$fieldName][$layoutIndex]['columns'][$columnIndex]['blocks'][$blockIndex];
+            foreach (array_keys($node[$key]) as $layoutIndex) {
+                foreach (array_keys($node[$key][$layoutIndex]['columns'] ?? []) as $columnIndex) {
+                    foreach (array_keys($node[$key][$layoutIndex]['columns'][$columnIndex]['blocks'] ?? []) as $blockIndex) {
+                        $block = $node[$key][$layoutIndex]['columns'][$columnIndex]['blocks'][$blockIndex];
                         if (!self::isBlockTranslatable($block)) {
                             continue;
                         }
@@ -329,7 +360,7 @@ final class Collector
                         }
                         $blockFields = self::flattenTabFields($fieldsets, $block);
                         $this->collectFromObject(
-                            $node[$fieldName][$layoutIndex]['columns'][$columnIndex]['blocks'][$blockIndex]['content'],
+                            $node[$key][$layoutIndex]['columns'][$columnIndex]['blocks'][$blockIndex]['content'],
                             $blockFields,
                             $fieldKey,
                         );
@@ -338,7 +369,7 @@ final class Collector
             }
 
             if ($shouldReencode) {
-                $this->queueEncode($node, $fieldName, 'json');
+                $this->queueEncode($node, $key, 'json');
             }
         }
     }
@@ -364,12 +395,12 @@ final class Collector
     }
 
     /**
-     * @param array<string, mixed> $node
+     * @param array<int|string, mixed> $node
      */
-    private function queueEncode(array &$node, string $fieldName, string $format): void
+    private function queueEncode(array &$node, int|string $key, string $format): void
     {
-        $this->finalizers[] = function () use (&$node, $fieldName, $format): void {
-            $node[$fieldName] = Data::encode($node[$fieldName], $format);
+        $this->finalizers[] = function () use (&$node, $key, $format): void {
+            $node[$key] = Data::encode($node[$key], $format);
         };
     }
 

@@ -1,6 +1,7 @@
 import type {
   KirbyBlock,
   KirbyBlocksFieldProps,
+  KirbyEntriesFieldProps,
   KirbyFieldProps,
   KirbyLayout,
   KirbyLayoutFieldProps,
@@ -150,6 +151,20 @@ function collectFromField(
       if (isObject(item)) {
         collectFromObject(item, structureField.fields, context, fieldKey);
       }
+    }
+  } else if (field.type === "entries" && Array.isArray(value)) {
+    const entryField = (field as KirbyEntriesFieldProps).field;
+    if (!context.options.fieldTypes.includes(entryField.type)) return;
+
+    for (const [index, entry] of value.entries()) {
+      collectFromField(
+        value as unknown as Record<string, unknown>,
+        String(index),
+        entry,
+        entryField,
+        context,
+        fieldKey,
+      );
     }
   } else if (field.type === "object" && isObject(value)) {
     const objectField = field as KirbyObjectFieldProps;

@@ -10,6 +10,7 @@ final readonly class TranslatorConfig
 {
     public const DEFAULT_FIELD_TYPES = [
         'blocks',
+        'entries',
         'layout',
         'list',
         'object',
