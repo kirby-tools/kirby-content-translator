@@ -296,6 +296,60 @@ final class CollectorTest extends TestCase
     }
 
     #[Test]
+    public function translates_the_text_entries_of_an_entries_yaml_string(): void
+    {
+        $content = [
+            'highlights' => "- Fast\n- 42\n- [a, b]\n- Small",
+            'links' => '- https://example.com',
+        ];
+        $fields = [
+            'highlights' => self::field(['type' => 'entries', 'field' => ['type' => 'text']]),
+            'links' => self::field(['type' => 'entries', 'field' => ['type' => 'url']]),
+        ];
+
+        $collector = new Collector($fields, self::defaultConfig());
+        $result = $collector->collect($content);
+
+        $this->assertSame(['Fast', 'Small'], array_map(fn ($t) => $t->unit->text, $result->translations));
+
+        $result->translations[0]->writeBack->__invoke('Schnell');
+        $result->translations[1]->writeBack->__invoke('Klein');
+        foreach ($result->finalizers as $finalize) {
+            $finalize();
+        }
+
+        $this->assertSame(['Schnell', 42, ['a', 'b'], 'Klein'], \Kirby\Data\Data::decode($content['highlights'], 'yaml'));
+        $this->assertSame('- https://example.com', $content['links']);
+    }
+
+    #[Test]
+    public function translates_the_text_entries_of_an_entries_field_inside_a_block(): void
+    {
+        $content = ['blocks' => json_encode([
+            ['id' => 'b1', 'type' => 'features', 'content' => ['highlights' => ['Fast', 'Small']]],
+        ])];
+        $fields = [
+            'blocks' => self::blocksField([
+                'features' => ['highlights' => self::field(['type' => 'entries', 'field' => ['type' => 'text']])],
+            ]),
+        ];
+
+        $collector = new Collector($fields, self::defaultConfig());
+        $result = $collector->collect($content);
+
+        $this->assertSame(['Fast', 'Small'], array_map(fn ($t) => $t->unit->text, $result->translations));
+
+        $result->translations[0]->writeBack->__invoke('Schnell');
+        $result->translations[1]->writeBack->__invoke('Klein');
+        foreach ($result->finalizers as $finalize) {
+            $finalize();
+        }
+
+        $blocks = \Kirby\Data\Data::decode($content['blocks'], 'json');
+        $this->assertSame(['Schnell', 'Klein'], $blocks[0]['content']['highlights']);
+    }
+
+    #[Test]
     public function object_yaml_string_round_trips_through_translation(): void
     {
         $content = ['meta' => 'title: Nested'];
