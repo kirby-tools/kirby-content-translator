@@ -15,7 +15,7 @@ Translating the current view's content into its language. Fields are left in the
 _Avoid_: per-language translation
 
 **Batch translation**:
-Translating the default language's content or language variables into several secondary languages in one run, each saved directly. Started from the coverage dashboard, it fills only the eligible fields that are still empty in each target language, and an empty title with its slug.
+Translating the default language's content or language variables into several secondary languages in one run, each saved directly. Started from the coverage dashboard, it fills only the missing fields of each target language, and an empty title with its slug.
 _Avoid_: bulk translation, gap fill, sync
 
 **Batch outcome**:
@@ -41,17 +41,25 @@ The model a run starts from: the one whose view is open, or each page selected o
 _Avoid_: parent, owner
 
 **Cascade**:
-The models a run translates along with its host, named by the host's blueprint and always saved directly.
+The models a run started from a view translates along with its host, named by the host's options and always saved directly.
 _Avoid_: related models, children, linked models
+
+**Options**:
+What a model's own blueprint sets over the site's configuration for translating it, such as its eligible fields, whether its title and slug come along, the actions its view offers, and its cascade.
+_Avoid_: settings, props, local configuration
 
 ### Fields
 
 **Eligible field**:
-A top-level field the configuration admits to import and translation: its type is enabled, it is not excluded, and its blueprint does not opt it out of translation.
+A top-level field its model's options admit to import and translation: its type is enabled, it is not excluded, and its blueprint does not opt it out of translation.
 _Avoid_: translatable field, syncable field
 
+**Missing field**:
+An eligible field the default language fills and a secondary language leaves empty.
+_Avoid_: gap, untranslated field
+
 **Coverage**:
-The share of eligible, source-filled fields that hold content in a secondary language.
+The share of the eligible fields the default language fills that are not missing in a secondary language.
 _Avoid_: completion, progress
 
 ### Texts
