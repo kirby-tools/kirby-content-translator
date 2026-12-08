@@ -12,5 +12,5 @@ We resolve a model's options on the server from its own blueprint, over `config.
 ## Consequences
 
 - A cascaded model no longer takes its host's `fieldTypes`, `kirbyTags`, `systemPrompt`, and `title`. It reads its own blueprint, where `slug` now applies to it too.
-- A blueprint has one set of options: those of its view button, or without a button those of its field.
+- A blueprint has one set of options: those of its field and of its view button together, the button's winning where both set one. Whichever of the two the view mounts no longer decides.
 - The coverage dashboard has no cascade. Every page in its tree is a host of its own, and files, which coverage does not count, are reached from a view only.

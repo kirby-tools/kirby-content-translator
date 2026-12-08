@@ -83,14 +83,17 @@ final class TranslatorConfigTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function forModel_ignores_the_field_of_a_blueprint_with_a_view_button(): void
+    public function forModel_reads_the_props_of_the_view_button_over_those_of_the_field(): void
     {
         $kirby = $this->app([
-            'buttons' => ['preview', 'content-translator'],
-            'fields' => ['translator' => ['type' => 'content-translator', 'title' => true]]
+            'buttons' => ['content-translator' => ['title' => false]],
+            'fields' => ['translator' => ['type' => 'content-translator', 'title' => true, 'slug' => true]]
         ]);
 
-        $this->assertFalse(TranslatorConfig::forModel($kirby->page('about'))->title);
+        $config = TranslatorConfig::forModel($kirby->page('about'));
+
+        $this->assertFalse($config->title);
+        $this->assertTrue($config->slug);
     }
 
     #[Test]

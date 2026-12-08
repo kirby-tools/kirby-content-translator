@@ -10,7 +10,7 @@ use Kirby\Toolkit\A;
 
 final readonly class TranslatorConfig
 {
-    private const BLUEPRINT_NAME = 'content-translator';
+    private const EXTENSION_NAME = 'content-translator';
 
     public const DEFAULT_FIELD_TYPES = [
         'blocks',
@@ -63,15 +63,13 @@ final readonly class TranslatorConfig
     {
         $kirby = App::instance();
         $systemPrompt = trim((string)($options['systemPrompt'] ?? ''));
+        $kirbyTags = $options['kirbyTags'] ?? $kirby->option('johannschopplich.content-translator.kirbyTags', []);
 
         return new self(
-            fieldTypes: array_map('strtolower', $options['fieldTypes'] ?? $kirby->option('johannschopplich.content-translator.fieldTypes', self::DEFAULT_FIELD_TYPES)),
-            includeFields: array_map('strtolower', $options['includeFields'] ?? $kirby->option('johannschopplich.content-translator.includeFields', [])),
-            excludeFields: array_map('strtolower', $options['excludeFields'] ?? $kirby->option('johannschopplich.content-translator.excludeFields', [])),
-            kirbyTags: array_change_key_case(
-                $options['kirbyTags'] ?? $kirby->option('johannschopplich.content-translator.kirbyTags', []),
-                CASE_LOWER,
-            ),
+            fieldTypes: self::names($options['fieldTypes'] ?? $kirby->option('johannschopplich.content-translator.fieldTypes', self::DEFAULT_FIELD_TYPES)),
+            includeFields: self::names($options['includeFields'] ?? $kirby->option('johannschopplich.content-translator.includeFields', [])),
+            excludeFields: self::names($options['excludeFields'] ?? $kirby->option('johannschopplich.content-translator.excludeFields', [])),
+            kirbyTags: array_map(self::strings(...), array_change_key_case(is_array($kirbyTags) ? $kirbyTags : [], CASE_LOWER)),
             import: self::flag($options['import'] ?? $kirby->option('johannschopplich.content-translator.import'), true),
             importFrom: $options['importFrom'] ?? $kirby->option('johannschopplich.content-translator.importFrom'),
             batch: self::flag($options['batch'] ?? $kirby->option('johannschopplich.content-translator.batch'), true),
@@ -81,7 +79,7 @@ final readonly class TranslatorConfig
             // Only ever read from a blueprint or the config, never from a
             // request: a Kirby query can call any method of the models it
             // reaches.
-            cascade: array_values(array_filter(A::wrap($options['cascade'] ?? []), is_string(...))),
+            cascade: self::strings($options['cascade'] ?? []),
         );
     }
 
@@ -131,11 +129,9 @@ final readonly class TranslatorConfig
     }
 
     /**
-     * Reads the props of the blueprint's view button, or without a button
-     * those of its `content-translator` field.
-     *
      * Reads the raw props rather than rendering the button or building the
-     * form, which would instantiate every field of the model.
+     * form, which would instantiate every field of the model. A view button
+     * that `panel.viewButtons` defines by a closure is therefore not read.
      *
      * @return array<string, mixed>
      */
@@ -150,26 +146,52 @@ final readonly class TranslatorConfig
 
         $button = match (true) {
             !is_array($buttons) => null,
-            array_key_exists(self::BLUEPRINT_NAME, $buttons) => $buttons[self::BLUEPRINT_NAME],
-            in_array(self::BLUEPRINT_NAME, $buttons, true) => true,
+            array_key_exists(self::EXTENSION_NAME, $buttons) => $buttons[self::EXTENSION_NAME],
+            in_array(self::EXTENSION_NAME, $buttons, true) => true,
             default => null
         };
 
         if ($button === true) {
-            $button = $configButtons[self::BLUEPRINT_NAME] ?? [];
+            $button = $configButtons[self::EXTENSION_NAME] ?? [];
         }
 
-        if (is_array($button)) {
-            return $button;
-        }
+        $options = [];
 
         foreach ($blueprint->fields() as $field) {
-            if (($field['type'] ?? null) === self::BLUEPRINT_NAME) {
-                return $field;
+            if (($field['type'] ?? null) === self::EXTENSION_NAME) {
+                $options = $field;
+                break;
             }
         }
 
-        return [];
+        if (!is_array($button)) {
+            return $options;
+        }
+
+        // Kirby takes the props of a button from its `props` key as well.
+        $props = is_array($button['props'] ?? null) ? $button['props'] : [];
+        unset($button['props']);
+
+        return [...$options, ...$props, ...$button];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function names(mixed $value): array
+    {
+        return array_map(strtolower(...), self::strings($value));
+    }
+
+    /**
+     * Keeps a blueprint that sets a list option to a single value, or to
+     * anything but strings, from failing every request that resolves it.
+     *
+     * @return list<string>
+     */
+    private static function strings(mixed $value): array
+    {
+        return array_values(array_filter(A::wrap($value), is_string(...)));
     }
 
     private static function flag(mixed $value, bool $default): bool
