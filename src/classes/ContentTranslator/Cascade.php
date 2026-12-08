@@ -9,17 +9,10 @@ use Kirby\Cms\Find;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Exception\NotFoundException;
-use Kirby\Toolkit\A;
 
 final class Cascade
 {
     /**
-     * Resolves the models the host's blueprint names in its `cascade` option
-     * and the user may update, keyed by their Panel API path.
-     *
-     * The queries come from the blueprint only, never from a request: a Kirby
-     * query can call any method of the models it reaches.
-     *
      * @return array<string, ModelWithContent>
      */
     public static function models(ModelWithContent $host): array
@@ -27,7 +20,7 @@ final class Cascade
         $hostPath = BatchTranslation::path($host);
         $models = [];
 
-        foreach (self::queries($host) as $query) {
+        foreach (TranslatorConfig::forModel($host)->cascade as $query) {
             $result = $host->query($query);
             $candidates = match (true) {
                 $result instanceof ModelWithContent => [$result],
@@ -56,44 +49,6 @@ final class Cascade
         }
 
         return $models;
-    }
-
-    /**
-     * Collects the queries of the `cascade` option from the host's
-     * `content-translator` fields and view button.
-     *
-     * Reads the raw field props rather than building the form, which would
-     * instantiate every field of the host.
-     *
-     * @return list<string>
-     */
-    private static function queries(ModelWithContent $host): array
-    {
-        $options = [];
-
-        foreach ($host->blueprint()->fields() as $field) {
-            if (($field['type'] ?? null) === 'content-translator') {
-                $options[] = $field['cascade'] ?? [];
-            }
-        }
-
-        $buttons = $host->blueprint()->buttons();
-
-        if (is_array($buttons) && is_array($buttons['content-translator'] ?? null)) {
-            $options[] = $buttons['content-translator']['cascade'] ?? [];
-        }
-
-        $queries = [];
-
-        foreach ($options as $option) {
-            foreach (A::wrap($option) as $query) {
-                if (is_string($query)) {
-                    $queries[] = $query;
-                }
-            }
-        }
-
-        return $queries;
     }
 
     /**
