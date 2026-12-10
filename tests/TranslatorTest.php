@@ -1254,6 +1254,23 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function translate_batch_rejects_a_translation_that_repeats_one_placeholder_in_place_of_another(): void
+    {
+        $this->appWithStrategy();
+
+        // As many placeholders as the source, so only their indexes tell.
+        $result = Translator::translateBatch(['Read <c0/> and <c1/>'], 'de', null, new class () implements Strategy {
+            public function execute(array $units, ExecutionOptions $options): array
+            {
+                return ['Lies <c0/> und <c0/>'];
+            }
+        });
+
+        $this->assertSame(['Read <c0/> and <c1/>'], $result->texts);
+        $this->assertSame(TranslationRejectionReason::PlaceholderMismatch, $result->rejections[0]->reason);
+    }
+
+    #[Test]
     public function translate_batch_omits_an_untranslatable_text_from_rejections(): void
     {
         $this->appWithStrategy();
