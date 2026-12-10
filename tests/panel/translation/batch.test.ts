@@ -236,6 +236,26 @@ describe('runBatchTranslation', () => {
     )
   })
 
+  it('writes no slug for a target that holds its own title', async () => {
+    const write = createWrite()
+    const model = createBatchModel('pages/notes', 'Notes', {
+      title: true,
+      slug: true,
+      targets: [
+        {
+          language: FRENCH,
+          missingFields: { fields: ['text'], isTitleMissing: false, isSlugMissing: true },
+        },
+      ],
+    })
+
+    await runBatchTranslation([model], createBatchOptions(write))
+
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({ title: undefined, slug: undefined }),
+    )
+  })
+
   it('opens onProgress at 0 and counts every target of every model in its total', async () => {
     const onProgress = vi.fn()
 
