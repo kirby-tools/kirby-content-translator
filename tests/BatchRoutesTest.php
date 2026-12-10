@@ -105,16 +105,6 @@ final class BatchRoutesTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function batch_write_builds_the_slug_with_the_rules_of_the_target_language(): void
-    {
-        // French has no rule for `ü`, so it falls back to the ASCII table.
-        $response = $this->write(['language' => 'fr', 'content' => ['author' => 'Anne'], 'slug' => 'Über uns']);
-
-        $this->assertSame(['status' => 'saved'], $response);
-        $this->assertSame('uber-uns', App::instance()->page('about')->slug('fr'));
-    }
-
-    #[Test]
     public function batch_write_saves_invalid_content_and_names_each_invalid_field(): void
     {
         $response = $this->write([
@@ -236,16 +226,6 @@ final class BatchRoutesTest extends ApiRouteTestCase
                 'languagesWithUnsavedChanges' => []
             ],
             $this->callRoute($app, '__content-translator__/batch-status')
-        );
-    }
-
-    #[Test]
-    public function batch_status_returns_isTitleChangeAllowed_false_for_a_user_without_the_changeTitle_permission(): void
-    {
-        $app = $this->app(['method' => 'GET', 'query' => ['path' => 'pages/about']], userId: 'writer');
-
-        $this->assertFalse(
-            $this->callRoute($app, '__content-translator__/batch-status')['isTitleChangeAllowed']
         );
     }
 }

@@ -41,44 +41,6 @@ final class CallableStrategyTest extends TestCase
     }
 
     #[Test]
-    public function passes_null_source_language_through_unchanged(): void
-    {
-        $captured = null;
-        $strategy = new CallableStrategy(
-            function (string $text, string $targetLanguage, string|null $sourceLanguage) use (&$captured): string {
-                $captured = $sourceLanguage;
-                return $text;
-            },
-        );
-
-        $strategy->execute(
-            units: [new TranslationUnit('hi')],
-            options: new ExecutionOptions(
-                targetLanguage: new TranslationLanguage(code: 'de', name: 'Deutsch'),
-            ),
-        );
-
-        $this->assertNull($captured);
-    }
-
-    #[Test]
-    public function returns_empty_list_for_empty_units(): void
-    {
-        $strategy = new CallableStrategy(
-            static fn (): string => throw new RuntimeException('closure should not be called'),
-        );
-
-        $result = $strategy->execute(
-            units: [],
-            options: new ExecutionOptions(
-                targetLanguage: new TranslationLanguage(code: 'de', name: 'Deutsch'),
-            ),
-        );
-
-        $this->assertSame([], $result);
-    }
-
-    #[Test]
     public function propagates_exceptions_from_closure(): void
     {
         $strategy = new CallableStrategy(

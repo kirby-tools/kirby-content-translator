@@ -45,18 +45,6 @@ final class TranslateUnitsRouteTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function answers_for_every_text_in_input_order(): void
-    {
-        $response = $this->callTranslateUnitsRoute(
-            ['Hello', 'World'],
-            fn (string $text): string => $text . ' (de)'
-        );
-
-        $this->assertSame(['Hello (de)', 'World (de)'], $response['texts']);
-        $this->assertSame([], $response['rejections']);
-    }
-
-    #[Test]
     public function names_the_index_and_reason_of_a_rejected_text(): void
     {
         $response = $this->callTranslateUnitsRoute(

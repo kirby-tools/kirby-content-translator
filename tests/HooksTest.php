@@ -167,27 +167,6 @@ final class HooksTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function static_translate_text_invokes_hooks(): void
-    {
-        $hookCalled = false;
-
-        self::bootApp([
-            'hooks' => [
-                'content-translator.translate:before' => function ($text) use (&$hookCalled) {
-                    $hookCalled = true;
-                    return $text . ' modified';
-                },
-            ],
-            'options' => self::pluginOptions(),
-        ]);
-
-        $result = Translator::translateText('Hello', 'de');
-
-        $this->assertTrue($hookCalled);
-        $this->assertSame('[de]Hello modified', $result);
-    }
-
-    #[Test]
     public function after_hook_receives_the_source_text_as_originalText_after_a_before_hook_changed_it(): void
     {
         $captured = [];

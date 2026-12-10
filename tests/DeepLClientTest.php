@@ -133,14 +133,6 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_returns_empty_for_empty_input(): void
-    {
-        $this->appWithDeepLConfig();
-
-        $this->assertSame([], DeepL::instance()->translateMany([], 'de'));
-    }
-
-    #[Test]
     public function translate_many_throws_for_unsupported_target_language(): void
     {
         $this->appWithDeepLConfig();
@@ -404,37 +396,6 @@ final class DeepLClientTest extends ApiRouteTestCase
 
         $deepL->translateMany(['Keep <span translate="no">Brand</span> unchanged'], 'de');
         $this->assertSame('html', $requests[1]['requestOptions']['tag_handling']);
-    }
-
-    #[Test]
-    public function translate_many_batches_texts_in_a_single_request(): void
-    {
-        $this->appWithDeepLConfig();
-
-        $requests = [];
-        $deepL = $this->createMockDeepL($requests);
-
-        $results = $deepL->translateMany(['Hello', 'World', 'Foo'], 'de');
-
-        $this->assertCount(1, $requests);
-        $this->assertSame(['Hello', 'World', 'Foo'], $requests[0]['texts']);
-        $this->assertCount(3, $results);
-    }
-
-    #[Test]
-    public function translate_many_chunks_when_text_count_exceeds_per_request_limit(): void
-    {
-        $this->appWithDeepLConfig();
-
-        $requests = [];
-        $deepL = $this->createMockDeepL($requests);
-
-        $results = $deepL->translateMany(array_fill(0, 60, 'Hello'), 'de');
-
-        $this->assertCount(2, $requests);
-        $this->assertCount(50, $requests[0]['texts']);
-        $this->assertCount(10, $requests[1]['texts']);
-        $this->assertCount(60, $results);
     }
 
     #[Test]

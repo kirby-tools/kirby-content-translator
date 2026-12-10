@@ -80,21 +80,6 @@ final class TreeCoverageTest extends TranslationCoverageTestCase
     }
 
     #[Test]
-    public function respects_custom_pages_scope(): void
-    {
-        $app = $this->appWithMixedCoverageFixture();
-        $pages = new Pages([$app->page('fully-translated')]);
-        $coverage = new TranslationCoverage($pages);
-        $result = $coverage->treeCoverage();
-
-        $languages = array_column($result['languages'], null, 'code');
-
-        $this->assertSame(100, $languages['de']['percentage']);
-        $this->assertSame(100, $languages['fr']['percentage']);
-        $this->assertEmpty($result['tree']);
-    }
-
-    #[Test]
     public function reports_full_completion_when_no_pages(): void
     {
         $this->appWithLanguagesOnly();

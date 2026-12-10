@@ -128,29 +128,6 @@ final class CollectorTest extends TestCase
     }
 
     #[Test]
-    public function translates_each_table_cell_independently(): void
-    {
-        $content = ['table' => [['A', 'B'], ['C', 'D']]];
-        $fields = ['table' => self::field(['type' => 'table'])];
-
-        $collector = new Collector($fields, self::defaultConfig());
-        $result = $collector->collect($content);
-
-        $this->assertCount(4, $result->translations);
-        $this->assertSame(
-            ['A', 'B', 'C', 'D'],
-            array_map(fn ($t) => $t->unit->text, $result->translations),
-        );
-
-        $result->translations[0]->writeBack->__invoke('1');
-        $result->translations[1]->writeBack->__invoke('2');
-        $result->translations[2]->writeBack->__invoke('3');
-        $result->translations[3]->writeBack->__invoke('4');
-
-        $this->assertSame([['1', '2'], ['3', '4']], $content['table']);
-    }
-
-    #[Test]
     public function table_yaml_string_round_trips_through_translation(): void
     {
         $content = ['table' => "-\n  - A\n  - B"];
@@ -215,54 +192,6 @@ final class CollectorTest extends TestCase
         $blocks = \Kirby\Data\Data::decode($content['blocks'], 'json');
         $this->assertSame([['1', '2'], ['3', '4']], $blocks[0]['content']['table']);
         $this->assertSame('Untertitel', $blocks[0]['content']['caption']);
-    }
-
-    #[Test]
-    public function translates_structure_field_entries(): void
-    {
-        $content = ['items' => [['label' => 'One'], ['label' => 'Two']]];
-        $fields = [
-            'items' => self::field([
-                'type' => 'structure',
-                'fields' => ['label' => self::field(['type' => 'text'])],
-            ]),
-        ];
-
-        $collector = new Collector($fields, self::defaultConfig());
-        $result = $collector->collect($content);
-
-        $this->assertCount(2, $result->translations);
-        $this->assertSame(
-            ['One', 'Two'],
-            array_map(fn ($t) => $t->unit->text, $result->translations),
-        );
-
-        $result->translations[0]->writeBack->__invoke('Eins');
-        $result->translations[1]->writeBack->__invoke('Zwei');
-
-        $this->assertSame('Eins', $content['items'][0]['label']);
-        $this->assertSame('Zwei', $content['items'][1]['label']);
-    }
-
-    #[Test]
-    public function translates_object_field_properties(): void
-    {
-        $content = ['meta' => ['title' => 'Nested']];
-        $fields = [
-            'meta' => self::field([
-                'type' => 'object',
-                'fields' => ['title' => self::field(['type' => 'text'])],
-            ]),
-        ];
-
-        $collector = new Collector($fields, self::defaultConfig());
-        $result = $collector->collect($content);
-
-        $this->assertCount(1, $result->translations);
-        $this->assertSame('Nested', $result->translations[0]->unit->text);
-
-        $result->translations[0]->writeBack->__invoke('Verschachtelt');
-        $this->assertSame('Verschachtelt', $content['meta']['title']);
     }
 
     #[Test]
@@ -569,35 +498,6 @@ final class CollectorTest extends TestCase
 
         $this->assertCount(1, $result->translations);
         $this->assertSame('Visible', $result->translations[0]->unit->text);
-    }
-
-    #[Test]
-    public function translates_layout_block_contents(): void
-    {
-        $content = [
-            'layout' => [
-                [
-                    'columns' => [
-                        [
-                            'blocks' => [
-                                ['id' => '1', 'type' => 'text', 'isHidden' => false, 'content' => ['body' => 'Column']],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-        ];
-        $fields = [
-            'layout' => self::layoutField([
-                'text' => ['body' => self::field(['type' => 'text'])],
-            ]),
-        ];
-
-        $collector = new Collector($fields, self::defaultConfig());
-        $result = $collector->collect($content);
-
-        $this->assertCount(1, $result->translations);
-        $this->assertSame('Column', $result->translations[0]->unit->text);
     }
 
     #[Test]

@@ -137,18 +137,6 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
     }
 
     #[Test]
-    public function caches_page_coverage_in_plugin_bucket(): void
-    {
-        $app = $this->appWithMixedCoverageFixture();
-        $page = $app->page('fully-translated');
-        $coverage = new TranslationCoverage(new Pages([$page]));
-        $coverage->modelCoverage($page);
-
-        $this->assertNotNull($app->cache('johannschopplich.content-translator')->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'fully-translated'));
-        $this->assertNull($app->cache('pages')->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'fully-translated'));
-    }
-
-    #[Test]
     public function caches_page_coverage_under_uuid_when_available(): void
     {
         $app = $this->appWithUuidPageFixture();

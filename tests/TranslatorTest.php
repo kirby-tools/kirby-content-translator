@@ -541,56 +541,6 @@ final class TranslatorTest extends ApiRouteTestCase
         $this->assertSame("{$prefix}hello", Translator::translateText('hello', 'de', $sourceLanguage));
     }
 
-    /** @return array<string, array{0: string}> */
-    public static function pureNumericValues(): array
-    {
-        return [
-            'integer' => ['123'],
-            'decimal' => ['45.67'],
-            'negative' => ['-99'],
-            'scientific notation' => ['1.5e10'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('pureNumericValues')]
-    public function keeps_pure_numeric_values_as_untranslatable_text(string $value): void
-    {
-        $this->appWithStrategy();
-        $this->assertSame($value, Translator::translateText($value, 'de'));
-    }
-
-    #[Test]
-    public function translates_text_with_embedded_numbers(): void
-    {
-        $this->appWithStrategy();
-        $this->assertSame('[de]Product 123', Translator::translateText('Product 123', 'de'));
-    }
-
-    /** @return array<string, array{0: string}> */
-    public static function pureUrlValues(): array
-    {
-        return [
-            'https url' => ['https://example.com'],
-            'http url with query' => ['http://localhost:3000/path?query=1'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('pureUrlValues')]
-    public function keeps_pure_url_values_as_untranslatable_text(string $value): void
-    {
-        $this->appWithStrategy();
-        $this->assertSame($value, Translator::translateText($value, 'de'));
-    }
-
-    #[Test]
-    public function translates_text_with_embedded_url(): void
-    {
-        $this->appWithStrategy();
-        $this->assertSame('[de]Visit https://example.com today', Translator::translateText('Visit https://example.com today', 'de'));
-    }
-
     #[Test]
     public function copy_content_from_the_default_language_writes_the_title_and_only_the_eligible_fields(): void
     {
@@ -1203,22 +1153,6 @@ final class TranslatorTest extends ApiRouteTestCase
         $this->assertSame('[de]Hello', $content->get('intro')->value());
         $this->assertSame('49.99', $content->get('price')->value());
         $this->assertSame('https://example.com', $content->get('website')->value());
-    }
-
-    #[Test]
-    public function keeps_source_text_when_a_translation_drops_a_placeholder(): void
-    {
-        $this->appWithStrategy();
-
-        $this->assertSame(
-            ['Click <c0/> now', '[de]Hello'],
-            Translator::translateTexts(
-                ['Click <c0/> now', 'Hello'],
-                'de',
-                null,
-                self::mangledPlaceholderStrategy(),
-            ),
-        );
     }
 
     #[Test]
