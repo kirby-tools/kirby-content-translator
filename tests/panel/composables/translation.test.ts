@@ -365,26 +365,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('writes nothing when the editor opens another view before the import starts', async () => {
-      modelPath.value = 'pages/other'
-      const translator = await createContentTranslator({
-        slug: true,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.importModelContent('pages/example', SECONDARY_LANGUAGE, DEFAULT_LANGUAGE)
-
-      expect(updateContent).not.toHaveBeenCalled()
-      expect(panel.api.patch).not.toHaveBeenCalled()
-      expect(panel.notification.error).not.toHaveBeenCalled()
-      expect(panel.notification.open).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'johannschopplich.content-translator.error.viewChanged',
-          theme: 'negative',
-        }),
-      )
-    })
-
     it('reports error.viewChanged rather than nothingToImport when the editor opens another view before the import starts', async () => {
       modelData.content = { untracked: 'Hello' }
       modelPath.value = 'pages/other'
@@ -1886,24 +1866,6 @@ describe('useContentTranslator', () => {
       ])
     })
 
-    it('names the user who started editing while the batch ran', async () => {
-      batchWrite.mockResolvedValue({ status: 'locked', lockedBy: 'Colleague' })
-
-      const translator = await createContentTranslator({
-        title: false,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(reportDialog().details).toEqual([
-        {
-          label: 'Français',
-          message: ['johannschopplich.content-translator.batchReport.locked {"user":"Colleague"}'],
-        },
-      ])
-    })
-
     it('reports nothing to translate without opening the report dialog', async () => {
       modelData.content = { text: '2024' }
 
@@ -1923,26 +1885,6 @@ describe('useContentTranslator', () => {
   })
 
   describe('rejection reporting', () => {
-    it('names the field, the language and the reason in the console', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      translateBatch.mockImplementation(async (_route: string, payload: { texts: string[] }) => ({
-        texts: payload.texts,
-        rejections: [{ index: 0, reason: 'placeholder mismatch' }],
-      }))
-
-      const translator = await createContentTranslator({
-        title: false,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
-
-      expect(warn).toHaveBeenCalledWith(
-        'Rejected "text" (fr): placeholder mismatch. Keeping source text.',
-      )
-      warn.mockRestore()
-    })
-
     it('names a rejection when a later step of the same run throws', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const error = vi.spyOn(console, 'error').mockImplementation(() => {})

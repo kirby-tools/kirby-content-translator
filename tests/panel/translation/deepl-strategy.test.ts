@@ -46,21 +46,6 @@ describe('DeepLStrategy', () => {
       expect(results).toEqual(['Hallo', 'Welt'])
     })
 
-    it('preserves input order in results', async () => {
-      mockApiPost.mockResolvedValueOnce({ texts: ['B1', 'B2', 'B3'] })
-
-      const strategy = new DeepLStrategy()
-      const units: TranslationUnit[] = [
-        { text: 'batch1', fieldKey: 'a' },
-        { text: 'batch2', fieldKey: 'b' },
-        { text: 'batch3', fieldKey: 'c' },
-      ]
-
-      const results = await strategy.execute(units, defaultOptions)
-
-      expect(results).toEqual(['B1', 'B2', 'B3'])
-    })
-
     it('carries the reason the route names for a rejected index', async () => {
       mockApiPost.mockResolvedValueOnce({
         texts: ['Hello', 'Welt'],

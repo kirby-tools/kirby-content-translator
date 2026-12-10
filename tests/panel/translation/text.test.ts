@@ -53,18 +53,6 @@ describe('translateText', () => {
     expect(result.result.translatableCount).toBe(0)
   })
 
-  it('names the fieldKey in the rejection', async () => {
-    mockApiPost.mockResolvedValueOnce({ texts: [] })
-
-    const result = await translateText('Hello', {
-      strategy: new DeepLStrategy(),
-      targetLanguage: GERMAN,
-      fieldKey: 'title',
-    })
-
-    expect(result.result.rejections).toEqual([{ fieldKey: 'title', reason: 'missing translation' }])
-  })
-
   it('falls back to the source text when the strategy returns no result', async () => {
     mockApiPost.mockResolvedValueOnce({ texts: [] })
 

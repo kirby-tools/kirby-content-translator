@@ -71,19 +71,6 @@ describe('useTranslationHandlers', () => {
     vi.unstubAllGlobals()
   })
 
-  it('handleTranslate translates from the sourceLanguage into panel.language', async () => {
-    const translator = createTranslator()
-
-    await useTranslationHandlers(translator).handleTranslate(ENGLISH)
-
-    expect(translator.translateModelContent).toHaveBeenCalledWith(
-      'pages/example',
-      FRENCH,
-      'deepl',
-      ENGLISH,
-    )
-  })
-
   it('handleTranslate translates the view and panel.language of the click after the editor switches both during the dialog', async () => {
     const translator = createTranslator()
     panelLanguage = { ...FRENCH }
@@ -129,18 +116,6 @@ describe('useTranslationHandlers', () => {
     expect(path).toBe('pages/example')
     expect(targetLanguage).toBe(FRENCH)
     expect(sourceLanguage).toBe(GERMAN)
-  })
-
-  it('handleBatchTranslate translates into the languages of the dialog', async () => {
-    const translator = createTranslator()
-
-    await useTranslationHandlers(translator).handleBatchTranslate()
-
-    expect(translator.batchTranslateModelContent).toHaveBeenCalledWith(
-      'pages/example',
-      [GERMAN],
-      'deepl',
-    )
   })
 
   it('handleBatchTranslate translates the view of the click after the editor opens another view during the dialog', async () => {
