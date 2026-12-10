@@ -5,7 +5,6 @@ import { createBatchTranslationHelp } from '../utils/dialog-fields'
 import { useTranslationDialogs } from './dialogs'
 
 export function useTranslationHandlers({
-  strategyName,
   importModelContent,
   translateModelContent,
   batchTranslateModelContent,
@@ -40,8 +39,7 @@ export function useTranslationHandlers({
       targetLanguage.default ? undefined : await getCascadeHelp(path),
     )
     if (result) {
-      strategyName.value = result.strategyName
-      await translateModelContent(path, targetLanguage, sourceLanguage)
+      await translateModelContent(path, targetLanguage, result.strategyName, sourceLanguage)
       if (result.strategyName === 'ai') {
         showCopilotLicenseToastOnce()
       }
@@ -58,8 +56,7 @@ export function useTranslationHandlers({
       }),
     )
     if (result) {
-      strategyName.value = result.strategyName
-      await batchTranslateModelContent(path, result.languages)
+      await batchTranslateModelContent(path, result.languages, result.strategyName)
       if (result.strategyName === 'ai') {
         showCopilotLicenseToastOnce()
       }

@@ -32,7 +32,7 @@ onMounted(async () => {
 
   try {
     const context = await usePluginContext()
-    await translator.initializeConfig(context)
+    await translator.initialize(context)
     // The plugin option alone turns the run off for the whole dashboard.
     isTranslationAvailable.value = translator.hasAnyStrategy.value && context.config.batch
   } catch (error) {
@@ -67,10 +67,10 @@ async function translate(items: TranslationTreeEntry[]) {
   )
   if (!result) return
 
-  translator.strategyName.value = result.strategyName
   await translator.batchTranslateFromCoverage(
     items.map((item) => item.id),
     result.languages,
+    result.strategyName,
     refreshCoverage,
   )
   if (result.strategyName === 'ai') {

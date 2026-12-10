@@ -3,10 +3,6 @@
  *
  * The flows share one predicate core but compose it differently on purpose –
  * do not unify them.
- *
- * Facts must be assembled at method-call time, never at initialization: the
- * view button component assigns `fields` and friends from a lazy API fetch
- * after `initializeConfig` ran.
  */
 
 export interface ModelFacts {

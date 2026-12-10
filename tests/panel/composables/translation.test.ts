@@ -9,6 +9,7 @@ import type {
   PluginContextResponse,
 } from '../../../src/panel/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { copilotWith } from '../helpers/mock-copilot'
 import { blocksField, field, modelOptions } from '../utils'
 
 // Assigned in `beforeEach` and read lazily by the `kirbyuse` mock below.
@@ -128,11 +129,10 @@ async function createContentTranslator(
 ) {
   const { useContentTranslator } = await import('../../../src/panel/composables/translation')
   const translator = useContentTranslator()
-  await translator.initializeConfig(
-    createPluginContext(config),
-    modelOptions({ ...options, hasCascade: cascadeQueries !== undefined }),
-  )
-  translator.fields.value = fields
+  await translator.initialize(createPluginContext(config), {
+    options: modelOptions({ ...options, hasCascade: cascadeQueries !== undefined }),
+    fields,
+  })
   return translator
 }
 
@@ -439,15 +439,21 @@ describe('useContentTranslator', () => {
   })
 
   describe('single-language translation', () => {
-    it('reads fields at call time, translating fields assigned after initialization', async () => {
-      const translator = await createContentTranslator()
-      translator.fields.value = { text: field({ type: 'text', name: 'text' }) }
+    it('translates the host and its cascade through Kirby Copilot with the strategy ai', async () => {
+      const streamText = vi.fn(async () => ({ output: { translations: ['Bonjour'] } }))
+      Object.assign(panel.plugins.thirdParty, { copilot: { ...copilotWith(), streamText } })
+      cascadeIntroPage()
+      const translator = await createContentTranslator({
+        title: false,
+        cascade: 'page.children',
+        fields: { text: field({ type: 'text', name: 'text' }) },
+      })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'ai')
 
-      expect(panel.api.post).toHaveBeenCalledWith(
-        '__content-translator__/translate-units',
-        expect.objectContaining({ texts: ['Hello'] }),
+      expect(updateContent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Bonjour' }))
+      expect(batchWrite).toHaveBeenCalledWith(
+        expect.objectContaining({ path: 'pages/example+intro', content: { text: 'Bonjour' } }),
       )
     })
 
@@ -458,7 +464,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'textarea', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.post).toHaveBeenCalledWith(
         '__content-translator__/translate-units',
@@ -473,7 +479,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(translateBatch).not.toHaveBeenCalled()
       expect(updateContent).not.toHaveBeenCalled()
@@ -495,7 +501,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(translateBatch).not.toHaveBeenCalled()
       expect(updateContent).not.toHaveBeenCalled()
@@ -517,7 +523,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.patch).toHaveBeenCalledWith(
         'pages/example/slug',
@@ -534,7 +540,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.patch).not.toHaveBeenCalled()
     })
@@ -558,7 +564,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(callOrder).toEqual(['reload', 'success'])
       expect(isTranslatingDuringReload).toBe(false)
@@ -569,7 +575,7 @@ describe('useContentTranslator', () => {
       modelData.blueprint = { name: 'pages/default' }
       const translator = await createContentTranslator({ fields: {} })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.error).toHaveBeenCalledWith(
         'johannschopplich.content-translator.error.unresolvedFields',
@@ -592,7 +598,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       expect(panel.notification.close).toHaveBeenCalled()
@@ -611,7 +617,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(batchWrite).toHaveBeenCalledWith({
         path: 'pages/example',
@@ -630,7 +636,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'textarea', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(translateBatch).toHaveBeenCalledWith(
         '__content-translator__/translate-units',
@@ -645,7 +651,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(translateBatch).not.toHaveBeenCalled()
       expect(batchWrite).not.toHaveBeenCalled()
@@ -666,10 +672,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(translateBatch).not.toHaveBeenCalled()
       expect(batchWrite).not.toHaveBeenCalled()
@@ -687,7 +694,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(translateBatch).not.toHaveBeenCalled()
       expect(batchWrite).not.toHaveBeenCalled()
@@ -705,7 +712,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.open).not.toHaveBeenCalledWith(
         expect.objectContaining({
@@ -730,10 +737,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(batchWrite).toHaveBeenCalledWith(expect.objectContaining({ language: 'it' }))
       expect(panel.notification.success).not.toHaveBeenCalled()
@@ -765,10 +773,11 @@ describe('useContentTranslator', () => {
         { batchConcurrency: 1 },
       )
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(translateBatch).toHaveBeenCalledTimes(1)
       expect(reportDialog().details).toEqual([
@@ -803,7 +812,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(callOrder).toEqual(['reload', 'dialog'])
       error.mockRestore()
@@ -823,7 +832,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(callOrder).toEqual(['success', 'reload'])
       expect(panel.dialog.open).not.toHaveBeenCalled()
@@ -834,7 +843,7 @@ describe('useContentTranslator', () => {
       modelData.blueprint = { name: 'pages/default' }
       const translator = await createContentTranslator({ fields: {} })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.error).toHaveBeenCalledWith(
         'johannschopplich.content-translator.error.unresolvedFields',
@@ -853,7 +862,7 @@ describe('useContentTranslator', () => {
         fields: {},
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.error).not.toHaveBeenCalled()
       expect(batchWrite).toHaveBeenCalledWith(
@@ -874,7 +883,7 @@ describe('useContentTranslator', () => {
         fields: {},
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.error).not.toHaveBeenCalled()
       expect(batchWrite).toHaveBeenCalledWith(
@@ -891,7 +900,7 @@ describe('useContentTranslator', () => {
     async function createCoverageTranslator() {
       const { useContentTranslator } = await import('../../../src/panel/composables/translation')
       const translator = useContentTranslator()
-      await translator.initializeConfig(createPluginContext())
+      await translator.initialize(createPluginContext())
       return translator
     }
 
@@ -945,6 +954,7 @@ describe('useContentTranslator', () => {
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
         [SECONDARY_LANGUAGE],
+        'deepl',
         refresh,
       )
 
@@ -976,6 +986,7 @@ describe('useContentTranslator', () => {
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
         [SECONDARY_LANGUAGE],
+        'deepl',
         vi.fn(),
       )
 
@@ -995,7 +1006,12 @@ describe('useContentTranslator', () => {
       coveragePages({ example: {} })
       const translator = await createCoverageTranslator()
 
-      await translator.batchTranslateFromCoverage(['example'], [SECONDARY_LANGUAGE], vi.fn())
+      await translator.batchTranslateFromCoverage(
+        ['example'],
+        [SECONDARY_LANGUAGE],
+        'deepl',
+        vi.fn(),
+      )
 
       expect(batchWrite).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1014,6 +1030,7 @@ describe('useContentTranslator', () => {
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
         [SECONDARY_LANGUAGE],
+        'deepl',
         vi.fn(),
       )
 
@@ -1039,6 +1056,7 @@ describe('useContentTranslator', () => {
       await translator.batchTranslateFromCoverage(
         ['example', 'contact'],
         [SECONDARY_LANGUAGE],
+        'deepl',
         vi.fn(),
       )
 
@@ -1056,7 +1074,7 @@ describe('useContentTranslator', () => {
       coveragePages({ example: {} })
       const translator = await createCoverageTranslator()
 
-      await translator.batchTranslateFromCoverage(['example'], [THIRD_LANGUAGE], vi.fn())
+      await translator.batchTranslateFromCoverage(['example'], [THIRD_LANGUAGE], 'deepl', vi.fn())
 
       expect(batchWrite).not.toHaveBeenCalled()
       expect(lastNotification().message).toBe(
@@ -1073,7 +1091,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(batchWrite.mock.calls.map(([request]) => request)).toEqual([
         expect.objectContaining({
@@ -1101,7 +1119,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(batchWrite).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -1121,7 +1139,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(translateBatch.mock.calls.flatMap(([, payload]) => payload.texts)).toContain('Here')
     })
@@ -1139,7 +1157,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(batchWrite).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -1160,7 +1178,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(reportDialog().details.map(({ label }) => label)).toEqual([
         'Example – Français',
@@ -1178,7 +1196,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(reportDialog().details.map(({ label }) => label)).toEqual([
         'cover.jpg – Français',
@@ -1193,7 +1211,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(reportDialog().details).toEqual([
         {
@@ -1212,10 +1230,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(reportDialog().message).toBe(
         'johannschopplich.content-translator.batchReport.modelsMessage {"saved":2,"total":4}',
@@ -1241,7 +1260,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text', label: 'Body' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.batchPartiallyTranslated {"languages":"Intro – Français (Welcome text)"}',
@@ -1256,7 +1275,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(updateContent).toHaveBeenCalledWith({
         text: 'Hello (translated)',
@@ -1286,7 +1305,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(updateContent).not.toHaveBeenCalled()
       expect(panel.api.patch).not.toHaveBeenCalled()
@@ -1318,7 +1337,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(updateContent).not.toHaveBeenCalled()
       expect(panel.api.patch).not.toHaveBeenCalled()
@@ -1346,7 +1365,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.patch).toHaveBeenCalledWith(
         'pages/example/title',
@@ -1380,7 +1399,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.get.mock.calls.map(([route]) => route)).not.toContain('pages/other')
       expect(panel.api.patch).toHaveBeenCalledWith(
@@ -1403,7 +1422,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.view.reload).toHaveBeenCalledTimes(1)
     })
@@ -1415,7 +1434,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.open).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1433,7 +1452,12 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', DEFAULT_LANGUAGE, SECONDARY_LANGUAGE)
+      await translator.translateModelContent(
+        'pages/example',
+        DEFAULT_LANGUAGE,
+        'deepl',
+        SECONDARY_LANGUAGE,
+      )
 
       expect(batchWrite).not.toHaveBeenCalled()
     })
@@ -1445,7 +1469,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(reportDialog().details).toEqual([
         {
@@ -1499,7 +1523,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).toHaveBeenCalledWith(
         expect.stringMatching(
@@ -1514,7 +1538,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(batchWrite.mock.calls.map(([{ path }]) => path)).toEqual(['pages/example'])
       expect(panel.api.get.mock.calls.map(([route]) => route)).not.toContain(
@@ -1529,7 +1553,7 @@ describe('useContentTranslator', () => {
         fields: {},
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).toHaveBeenCalledWith(
         expect.stringMatching(
@@ -1546,7 +1570,7 @@ describe('useContentTranslator', () => {
         fields: {},
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       expect(panel.notification.open).toHaveBeenCalledWith(
@@ -1572,7 +1596,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.view.reload).toHaveBeenCalledTimes(1)
       expect(panel.notification.error).toHaveBeenCalledWith('server error')
@@ -1598,7 +1622,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text', label: 'Body' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(reportDialog().details).toEqual([
         {
@@ -1618,7 +1642,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       // Kirby closes every notification when a dialog opens.
       expect(panel.dialog.open).toHaveBeenCalledTimes(1)
@@ -1641,10 +1665,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(translateBatch).toHaveBeenCalledTimes(1)
       expect(translateBatch).toHaveBeenCalledWith(
@@ -1680,10 +1705,11 @@ describe('useContentTranslator', () => {
         },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(reportDialog().details).toEqual([
         {
@@ -1739,7 +1765,7 @@ describe('useContentTranslator', () => {
         },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.batchPartiallyTranslated {"languages":"Français (Body)"}',
@@ -1761,7 +1787,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(reportDialog().details).toEqual([
         {
@@ -1786,10 +1812,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text', label: 'Body' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(panel.dialog.open).not.toHaveBeenCalled()
       const notification = lastNotification()
@@ -1819,7 +1846,7 @@ describe('useContentTranslator', () => {
         ),
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.batchPartiallyTranslated {"languages":"Français (johannschopplich.content-translator.notification.andMore {\\"fields\\":\\"A, B, C\\",\\"count\\":2})"}',
@@ -1845,7 +1872,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       expect(reportDialog().details).toEqual([
@@ -1867,7 +1894,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(reportDialog().details).toEqual([
         {
@@ -1885,7 +1912,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE])
+      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       expect(panel.dialog.open).not.toHaveBeenCalled()
@@ -1908,7 +1935,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(warn).toHaveBeenCalledWith(
         'Rejected "text" (fr): placeholder mismatch. Keeping source text.',
@@ -1938,7 +1965,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.error).toHaveBeenCalledWith('permission denied')
       expect(warn).toHaveBeenCalledWith(
@@ -1966,10 +1993,11 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.batchTranslateModelContent('pages/example', [
-        SECONDARY_LANGUAGE,
-        THIRD_LANGUAGE,
-      ])
+      await translator.batchTranslateModelContent(
+        'pages/example',
+        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
+        'deepl',
+      )
 
       expect(warn).toHaveBeenCalledWith(
         'Rejected "text" of "pages/example" (it): empty translation. Keeping source text.',
@@ -1987,7 +2015,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.post).not.toHaveBeenCalled()
       expect(panel.notification.success).not.toHaveBeenCalled()
@@ -2006,7 +2034,7 @@ describe('useContentTranslator', () => {
         fields: { price: field({ type: 'number', name: 'price' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.post).not.toHaveBeenCalled()
       expect(lastNotification().message).toBe(
@@ -2022,7 +2050,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.noEligibleFields {"fieldTypes":"text"}',
@@ -2044,7 +2072,7 @@ describe('useContentTranslator', () => {
         },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       const notification = lastNotification()
@@ -2066,7 +2094,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.success).not.toHaveBeenCalled()
       expect(panel.notification.error).not.toHaveBeenCalled()
@@ -2090,7 +2118,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.notification.error).not.toHaveBeenCalled()
       expect(panel.api.patch).not.toHaveBeenCalledWith(
@@ -2117,7 +2145,7 @@ describe('useContentTranslator', () => {
         fields: { text: field({ type: 'text', name: 'text' }) },
       })
 
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE)
+      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
 
       expect(panel.api.patch).not.toHaveBeenCalledWith(
         'pages/example/slug',

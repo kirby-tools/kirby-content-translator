@@ -1,7 +1,6 @@
 import type { PanelLanguageInfo } from 'kirby-types'
 import type { useContentTranslator } from '../../../src/panel/composables/translation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
 import { useTranslationHandlers } from '../../../src/panel/composables/handlers'
 
 // Assigned per test and read lazily by the mocks below.
@@ -49,7 +48,6 @@ vi.mock('kirbyuse', async () => {
 
 function createTranslator() {
   return {
-    strategyName: ref<'deepl' | 'ai'>('ai'),
     importModelContent: vi.fn(async () => {}),
     translateModelContent: vi.fn(async () => {}),
     batchTranslateModelContent: vi.fn(async () => {}),
@@ -78,7 +76,12 @@ describe('useTranslationHandlers', () => {
 
     await useTranslationHandlers(translator).handleTranslate(ENGLISH)
 
-    expect(translator.translateModelContent).toHaveBeenCalledWith('pages/example', FRENCH, ENGLISH)
+    expect(translator.translateModelContent).toHaveBeenCalledWith(
+      'pages/example',
+      FRENCH,
+      'deepl',
+      ENGLISH,
+    )
   })
 
   it('handleTranslate translates the view and panel.language of the click after the editor switches both during the dialog', async () => {
@@ -88,20 +91,17 @@ describe('useTranslationHandlers', () => {
       modelPath.value = 'pages/other'
       // Kirby switches the language by mutating `panel.language` in place.
       Object.assign(panelLanguage, GERMAN)
-      return {}
+      return { strategyName: 'ai' }
     })
 
     await useTranslationHandlers(translator).handleTranslate(ENGLISH)
 
-    expect(translator.translateModelContent).toHaveBeenCalledWith('pages/example', FRENCH, ENGLISH)
-  })
-
-  it('handleTranslate sets strategyName to the strategyName of the dialog', async () => {
-    const translator = createTranslator()
-
-    await useTranslationHandlers(translator).handleTranslate()
-
-    expect(translator.strategyName.value).toBe('deepl')
+    expect(translator.translateModelContent).toHaveBeenCalledWith(
+      'pages/example',
+      FRENCH,
+      'ai',
+      ENGLISH,
+    )
   })
 
   it('handleTranslate passes the getCascadeHelp text into the help field of the dialog', async () => {
@@ -136,19 +136,27 @@ describe('useTranslationHandlers', () => {
 
     await useTranslationHandlers(translator).handleBatchTranslate()
 
-    expect(translator.batchTranslateModelContent).toHaveBeenCalledWith('pages/example', [GERMAN])
+    expect(translator.batchTranslateModelContent).toHaveBeenCalledWith(
+      'pages/example',
+      [GERMAN],
+      'deepl',
+    )
   })
 
   it('handleBatchTranslate translates the view of the click after the editor opens another view during the dialog', async () => {
     const translator = createTranslator()
     openFieldsDialog = vi.fn(async () => {
       modelPath.value = 'pages/other'
-      return { languages: ['de'] }
+      return { languages: ['de'], strategyName: 'ai' }
     })
 
     await useTranslationHandlers(translator).handleBatchTranslate()
 
-    expect(translator.batchTranslateModelContent).toHaveBeenCalledWith('pages/example', [GERMAN])
+    expect(translator.batchTranslateModelContent).toHaveBeenCalledWith(
+      'pages/example',
+      [GERMAN],
+      'ai',
+    )
   })
 
   it('handleBatchTranslate shows only the batchHelp without a cascade', async () => {

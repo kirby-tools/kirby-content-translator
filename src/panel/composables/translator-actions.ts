@@ -18,15 +18,9 @@ export function useContentTranslatorActions() {
   const { getModelData } = useModel()
   const { isTranslating } = useTranslationState()
   const translator = useContentTranslator()
-  const {
-    options,
-    fields,
-    hasAnyStrategy,
-    missingStrategyMessage,
-    isContentEditable,
-    initializeConfig,
-  } = translator
+  const { hasAnyStrategy, missingStrategyMessage, isContentEditable } = translator
 
+  const host = ref<ModelResponse>()
   const isInitialized = ref(false)
 
   const { handleImport, handleTranslate, handleBatchTranslate } = useTranslationHandlers(translator)
@@ -38,9 +32,9 @@ export function useContentTranslatorActions() {
       languageCodes: panel.languages.map((language) => language.code),
       viewLanguageCode: panel.language.code ?? '',
       defaultLanguageCode: defaultLanguage?.code ?? '',
-      isImportEnabled: options.value?.import === true,
-      importFrom: options.value?.importFrom ?? undefined,
-      isBatchTranslationEnabled: options.value?.batch === true,
+      isImportEnabled: host.value?.options.import === true,
+      importFrom: host.value?.options.importFrom ?? undefined,
+      isBatchTranslationEnabled: host.value?.options.batch === true,
       hasAnyStrategy: hasAnyStrategy.value,
       isDisabled: isTranslating.value || !isContentEditable.value,
       t: panel.t,
@@ -59,14 +53,13 @@ export function useContentTranslatorActions() {
   // the button or field that is mounted, so every run reads the same ones.
   async function initialize(context: PluginContextResponse) {
     const { id } = await getModelData(modelPath.value!)
-    const model = await panel.api.get<ModelResponse>(
+    host.value = await panel.api.get<ModelResponse>(
       MODEL_API_ROUTE,
       { id: id ?? 'site' },
       { silent: true },
     )
 
-    fields.value = model.fields
-    await initializeConfig(context, model.options)
+    await translator.initialize(context, host.value)
     isInitialized.value = true
   }
 
