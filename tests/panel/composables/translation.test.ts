@@ -267,6 +267,23 @@ describe('useContentTranslator', () => {
       expect(updateContent).toHaveBeenLastCalledWith({ text: 'Hello again' })
     })
 
+    it('imports no field that excludeFields names', async () => {
+      modelData.content = { text: 'Hello', seo: 'Default SEO' }
+      const translator = await createContentTranslator({
+        title: false,
+        slug: false,
+        excludeFields: ['seo'],
+        fields: {
+          text: field({ type: 'text', name: 'text' }),
+          seo: field({ type: 'text', name: 'seo' }),
+        },
+      })
+
+      await translator.importModelContent('pages/example', SECONDARY_LANGUAGE, DEFAULT_LANGUAGE)
+
+      expect(updateContent).toHaveBeenCalledWith({ text: 'Hello' })
+    })
+
     it('patches no slug on the home page', async () => {
       modelData.id = 'home'
       const translator = await createContentTranslator({
