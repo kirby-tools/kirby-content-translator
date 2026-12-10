@@ -494,6 +494,7 @@ describe('useContentTranslator', () => {
         { slug: 'Example (translated)' },
         { language: 'fr' },
       )
+      expect(panel.api.patch).toHaveBeenCalledTimes(1)
     })
 
     it('patches no slug on the home page', async () => {
