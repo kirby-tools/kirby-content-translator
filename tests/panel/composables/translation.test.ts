@@ -576,6 +576,27 @@ describe('useContentTranslator', () => {
       expect(panel.api.patch).not.toHaveBeenCalled()
     })
 
+    it('translates from the default language while the view is open in another language', async () => {
+      const get = panel.api.get.getMockImplementation()!
+      // Kirby's API answers in the language the view is open in unless the
+      // request names one.
+      panel.api.get.mockImplementation(async (path: string, query?: Record<string, string>) =>
+        path === 'pages/example' && query && 'language' in query && query.language !== 'en'
+          ? { ...modelData, content: { text: 'Bonjour' } }
+          : get(path, query),
+      )
+      const translator = await createContentTranslator({
+        title: false,
+        fields: { text: field({ type: 'text', name: 'text' }) },
+      })
+
+      await translator.batchTranslateModelContent('pages/example', [THIRD_LANGUAGE], 'deepl')
+
+      expect(batchWrite).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'it', content: { text: 'Hello (translated)' } }),
+      )
+    })
+
     it('masks a KirbyTag of a type the context route registers', async () => {
       modelData.content = { text: 'Visit (link: /a)' }
       const translator = await createContentTranslator({
