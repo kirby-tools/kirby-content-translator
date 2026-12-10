@@ -423,6 +423,10 @@ describe('collectTranslations', () => {
 
       expect(translations).toHaveLength(1)
       expect(translations[0]!.unit.text).toBe('Column')
+
+      translations[0]!.apply('Spalte')
+
+      expect(content.layout[0]!.columns[0]!.blocks[0]!.content.body).toBe('Spalte')
     })
 
     it('skips layout entries without columns or blocks', () => {
