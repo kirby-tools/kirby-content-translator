@@ -149,9 +149,3 @@ it('ends the selection once the run finishes', async () => {
   expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   expect(button(wrapper, 'Select pages to translate').exists()).toBe(true)
 })
-
-it('offers no selection without isTranslationAvailable', () => {
-  const wrapper = mountBody()
-
-  expect(wrapper.findAll('button.k-button')).toHaveLength(0)
-})

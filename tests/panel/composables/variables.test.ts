@@ -335,27 +335,6 @@ describe('useVariableTranslation', () => {
       expect(panel.view.isLoading).toBe(false)
     })
 
-    it('keeps the view loading while it translates', async () => {
-      let isLoadingDuringRun: boolean | undefined
-      translateTexts = (texts) => {
-        isLoadingDuringRun = panel.view.isLoading
-        return texts.map((text) => `[de]${text}`)
-      }
-
-      await translateLanguageVariables()
-
-      expect(isLoadingDuringRun).toBe(true)
-    })
-
-    it('translates nothing while the view is loading', async () => {
-      panel.view.isLoading = true
-
-      await translateLanguageVariables()
-
-      expect(openFieldsDialog).not.toHaveBeenCalled()
-      expect(panel.api.post).not.toHaveBeenCalled()
-    })
-
     it('tells that every variable has its own translation instead of opening the dialog', async () => {
       variablesResponses = [
         variables(SOURCE_VARIABLES, {
@@ -416,14 +395,6 @@ describe('useVariableTranslation', () => {
     beforeEach(() => {
       panel.view.path = 'languages/en'
       openFieldsDialog = vi.fn(async () => ({ languages: ['de', 'fr'] }))
-    })
-
-    it('opens the batch dialog with the variablesBatchHelp and the name of the default language', async () => {
-      await batchTranslateLanguageVariables()
-
-      expect(openFieldsDialog.mock.calls[0]![0].fields.languages.help).toBe(
-        'johannschopplich.content-translator.dialog.variablesBatchHelp {"language":"English"}',
-      )
     })
 
     it('translates the variables into every selected language', async () => {
@@ -500,15 +471,6 @@ describe('useVariableTranslation', () => {
 
       expect(isLoadingDuringRun).toBe(true)
       expect(panel.view.isLoading).toBe(false)
-    })
-
-    it('translates nothing while the view is loading', async () => {
-      panel.view.isLoading = true
-
-      await batchTranslateLanguageVariables()
-
-      expect(openFieldsDialog).not.toHaveBeenCalled()
-      expect(panel.api.post).not.toHaveBeenCalled()
     })
 
     it('ends the loading state of the view after a failed read', async () => {

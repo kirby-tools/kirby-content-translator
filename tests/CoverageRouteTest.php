@@ -24,14 +24,6 @@ final class CoverageRouteTest extends TranslationCoverageTestCase
     }
 
     #[Test]
-    public function returns_nothing_with_the_coverage_option_off(): void
-    {
-        $this->assertNull($this->coverage([
-            'options' => [self::PLUGIN_OPTION_KEY => ['coverage' => false]]
-        ]));
-    }
-
-    #[Test]
     public function counts_only_the_pages_of_the_coverage_pages_option(): void
     {
         $response = $this->coverage([

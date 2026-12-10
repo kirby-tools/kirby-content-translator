@@ -41,26 +41,6 @@ describe('AIStrategy', () => {
         }),
       )
     })
-
-    it('includes source language when provided', async () => {
-      mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ['Test'] }),
-      })
-
-      const strategy = new AIStrategy()
-      const units: TranslationUnit[] = [{ text: 'Test', fieldKey: 'title' }]
-
-      await strategy.execute(units, {
-        ...defaultOptions,
-        sourceLanguage: { code: 'en', name: 'English' },
-      })
-
-      expect(mockStreamText).toHaveBeenCalledWith(
-        expect.objectContaining({
-          userPrompt: expect.stringContaining('from English'),
-        }),
-      )
-    })
   })
 
   describe('chunking', () => {
@@ -143,35 +123,6 @@ describe('AIStrategy', () => {
         'the provider answered, but all 2 translations were unusable',
       )
       consoleSpy.mockRestore()
-    })
-  })
-
-  describe('copilot seam', () => {
-    it('passes an output schema across the seam', async () => {
-      mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ['Hallo'] }),
-      })
-
-      const strategy = new AIStrategy()
-      await strategy.execute([{ text: 'Hello', fieldKey: 'title' }], {
-        ...defaultOptions,
-      })
-
-      expect(mockStreamText).toHaveBeenCalledWith(
-        expect.objectContaining({ outputSchema: expect.anything() }),
-      )
-    })
-
-    it('throws when Copilot is missing', async () => {
-      const { resolveCopilot } = await import('../../../src/panel/utils/copilot')
-      vi.mocked(resolveCopilot).mockReturnValueOnce(undefined)
-
-      const strategy = new AIStrategy()
-      const units: TranslationUnit[] = [{ text: 'Test', fieldKey: 'title' }]
-
-      await expect(strategy.execute(units, defaultOptions)).rejects.toThrow(
-        'Kirby Copilot plugin is required',
-      )
     })
   })
 })

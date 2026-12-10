@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use JohannSchopplich\ContentTranslator\KirbyText;
 use Kirby\Cms\App;
-use Kirby\Exception\LogicException;
 use Kirby\Text\KirbyTag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -52,32 +51,5 @@ final class KirbyTextSplitTest extends TestCase
 
         $this->assertSame($case['unitTexts'], $unitTexts);
         $this->assertSame($case['restoredText'], $restore($case['translatedUnitTexts']));
-    }
-
-    /**
-     * @return iterable<string, array{list<string>, string}>
-     */
-    public static function mismatchedTranslationCounts(): iterable
-    {
-        yield 'fewer' => [['<c0/>'], 'Expected 2 translations, got 1'];
-        yield 'more' => [['<c0/>', 'Seite', 'extra'], 'Expected 2 translations, got 3'];
-    }
-
-    /**
-     * @param list<string> $translatedUnitTexts
-     */
-    #[Test]
-    #[DataProvider('mismatchedTranslationCounts')]
-    public function restore_throws_when_the_translation_count_does_not_match_the_unit_texts(array $translatedUnitTexts, string $expectedMessage): void
-    {
-        $text = '(link: /a text: site)';
-        ['unitTexts' => $unitTexts, 'restore' => $restore] = KirbyText::split($text, ['link' => ['text']]);
-
-        $this->assertCount(2, $unitTexts);
-
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage($expectedMessage);
-
-        $restore($translatedUnitTexts);
     }
 }

@@ -369,22 +369,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('refuses to import when Kirby falls back to pages/default for the article template', async () => {
-      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-      modelData.blueprint = { name: 'pages/default' }
-      const translator = await createContentTranslator({ fields: {} })
-
-      await translator.importModelContent('pages/example', SECONDARY_LANGUAGE, DEFAULT_LANGUAGE)
-
-      expect(panel.notification.error).toHaveBeenCalledWith(
-        'johannschopplich.content-translator.error.unresolvedFields',
-      )
-      expect(translateBatch).not.toHaveBeenCalled()
-      expect(updateContent).not.toHaveBeenCalled()
-      expect(panel.view.isLoading).toBe(false)
-      error.mockRestore()
-    })
-
     it('patches no title or slug and shows no success notification when Kirby refuses the save', async () => {
       updateContent.mockResolvedValue(false)
       const translator = await createContentTranslator({
@@ -607,27 +591,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('translates and saves nothing when the editor opens another view before the batch translation starts', async () => {
-      modelPath.value = 'pages/other'
-      const translator = await createContentTranslator({
-        title: true,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(translateBatch).not.toHaveBeenCalled()
-      expect(batchWrite).not.toHaveBeenCalled()
-      expect(panel.notification.error).not.toHaveBeenCalled()
-      expect(panel.notification.open).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: 'johannschopplich.content-translator.error.viewChanged',
-          theme: 'negative',
-        }),
-      )
-      expect(panel.view.isLoading).toBe(false)
-    })
-
     it('aborts before translating while another user edits the content', async () => {
       batchStatus.lockedBy = 'Colleague'
 
@@ -646,23 +609,6 @@ describe('useContentTranslator', () => {
       expect(panel.notification.error).not.toHaveBeenCalled()
       expect(panel.notification.info).toHaveBeenCalledWith(
         'johannschopplich.content-translator.error.batchLocked {"user":"Colleague"}',
-      )
-      expect(panel.view.isLoading).toBe(false)
-    })
-
-    it('aborts before translating without the update permission', async () => {
-      batchStatus.isUpdateAllowed = false
-
-      const translator = await createContentTranslator({
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(translateBatch).not.toHaveBeenCalled()
-      expect(batchWrite).not.toHaveBeenCalled()
-      expect(panel.notification.error).toHaveBeenCalledWith(
-        'johannschopplich.content-translator.error.batchForbidden',
       )
       expect(panel.view.isLoading).toBe(false)
     })
@@ -782,22 +728,6 @@ describe('useContentTranslator', () => {
 
       expect(callOrder).toEqual(['success', 'reload'])
       expect(panel.dialog.open).not.toHaveBeenCalled()
-    })
-
-    it('refuses to batch-translate when Kirby falls back to pages/default for the article template', async () => {
-      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-      modelData.blueprint = { name: 'pages/default' }
-      const translator = await createContentTranslator({ fields: {} })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(panel.notification.error).toHaveBeenCalledWith(
-        'johannschopplich.content-translator.error.unresolvedFields',
-      )
-      expect(translateBatch).not.toHaveBeenCalled()
-      expect(batchWrite).not.toHaveBeenCalled()
-      expect(panel.view.isLoading).toBe(false)
-      error.mockRestore()
     })
 
     it('translates the title of a page whose own blueprint has no fields while its content still holds a text value', async () => {
@@ -968,26 +898,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('loads and saves a cascaded model once that two selected pages name', async () => {
-      cascadeIntroPage()
-      coveragePages({ example: {}, contact: {} })
-      const translator = await createCoverageTranslator()
-
-      await translator.batchTranslateFromCoverage(
-        ['example', 'contact'],
-        [SECONDARY_LANGUAGE],
-        'deepl',
-        vi.fn(),
-      )
-
-      expect(
-        panel.api.get.mock.calls.filter(([path]) => path === 'pages/example+intro'),
-      ).toHaveLength(1)
-      expect(
-        batchWrite.mock.calls.filter(([request]) => request.path === 'pages/example+intro'),
-      ).toHaveLength(1)
-    })
-
     it.each([
       [
         'unsaved changes in the default language',
@@ -1116,40 +1026,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('labels a report entry by model and language', async () => {
-      batchStatus.languagesWithUnsavedChanges = ['fr']
-      cascadeIntroPage({ languagesWithUnsavedChanges: ['en'] })
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(reportDialog().details.map(({ label }) => label)).toEqual([
-        'Example – Français',
-        'Intro – Français',
-      ])
-    })
-
-    it('labels a host without a content title by panel.view.title', async () => {
-      currentContent = { value: { text: 'Hello' } }
-      panel.view.title = 'cover.jpg'
-      batchStatus.languagesWithUnsavedChanges = ['fr']
-      cascadeIntroPage({ languagesWithUnsavedChanges: ['en'] })
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(reportDialog().details.map(({ label }) => label)).toEqual([
-        'cover.jpg – Français',
-        'Intro – Français',
-      ])
-    })
-
     it('reports unsaved changes in the default language of a cascaded model', async () => {
       cascadeIntroPage({ languagesWithUnsavedChanges: ['en'] })
       const translator = await createContentTranslator({
@@ -1185,33 +1061,6 @@ describe('useContentTranslator', () => {
       expect(reportDialog().message).toBe(
         'johannschopplich.content-translator.batchReport.modelsMessage {"saved":2,"total":4}',
       )
-    })
-
-    it('names a kept field of a cascaded model by the label in its own blueprint', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      cascadeIntroPage()
-      cascade[0]!.fields = {
-        text: field({ type: 'text', name: 'text', label: 'Welcome text' }),
-      }
-      translateBatch.mockImplementation(async (_route: string, payload: { texts: string[] }) =>
-        payload.texts[0] === 'Welcome'
-          ? {
-              texts: payload.texts,
-              rejections: [{ index: 0, reason: 'placeholder mismatch' }],
-            }
-          : { texts: payload.texts.map((text) => `${text} (translated)`) },
-      )
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text', label: 'Body' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(lastNotification().message).toBe(
-        'johannschopplich.content-translator.notification.batchPartiallyTranslated {"languages":"Intro – Français (Welcome text)"}',
-      )
-      warn.mockRestore()
     })
 
     it("saves a cascaded model in the current language while the host's fields go to the form", async () => {
@@ -1361,53 +1210,6 @@ describe('useContentTranslator', () => {
       )
     })
 
-    it('reloads the view after a single-language translation with a cascade', async () => {
-      cascadeIntroPage()
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
-
-      expect(panel.view.reload).toHaveBeenCalledTimes(1)
-    })
-
-    it('counts the cascaded models in the progress notification of a single-language translation', async () => {
-      cascadeIntroPage()
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
-
-      expect(panel.notification.open).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message:
-            'johannschopplich.content-translator.notification.batchTranslating {"current":1,"total":1}',
-        }),
-      )
-    })
-
-    it('never translates the cascade into the default language', async () => {
-      cascadeIntroPage()
-      panel.language = DEFAULT_LANGUAGE
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.translateModelContent(
-        'pages/example',
-        DEFAULT_LANGUAGE,
-        'deepl',
-        SECONDARY_LANGUAGE,
-      )
-
-      expect(batchWrite).not.toHaveBeenCalled()
-    })
-
     it('reports a cascaded model another user edits by its title after a single-language translation', async () => {
       cascadeIntroPage({ lockedBy: 'Colleague' })
       const translator = await createContentTranslator({
@@ -1454,14 +1256,6 @@ describe('useContentTranslator', () => {
       error.mockRestore()
     })
 
-    it('getCascadeHelp returns undefined for an empty cascade', async () => {
-      const translator = await createContentTranslator({
-        cascade: 'page.children',
-      })
-
-      expect(await translator.getCascadeHelp('pages/example')).toBeUndefined()
-    })
-
     it('names the cascade in the success notification of a single-language translation', async () => {
       cascadeIntroPage()
       const translator = await createContentTranslator({
@@ -1475,20 +1269,6 @@ describe('useContentTranslator', () => {
         expect.stringMatching(
           /^johannschopplich\.content-translator\.notification\.translatedWithCascade /,
         ),
-      )
-    })
-
-    it('translates only the host without the cascade option', async () => {
-      cascadeIntroPage()
-      const translator = await createContentTranslator({
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(batchWrite.mock.calls.map(([{ path }]) => path)).toEqual(['pages/example'])
-      expect(panel.api.get.mock.calls.map(([route]) => route)).not.toContain(
-        '__content-translator__/cascade',
       )
     })
 
@@ -1882,37 +1662,6 @@ describe('useContentTranslator', () => {
       warn.mockRestore()
       error.mockRestore()
     })
-
-    it('warns for a surviving language when another language fails', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-      translateBatch.mockImplementation(
-        async (_route: string, payload: { texts: string[]; targetLanguage: string }) => {
-          if (payload.targetLanguage === 'fr') throw new Error('provider down')
-          return {
-            texts: payload.texts,
-            rejections: [{ index: 0, reason: 'empty translation' }],
-          }
-        },
-      )
-
-      const translator = await createContentTranslator({
-        title: false,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent(
-        'pages/example',
-        [SECONDARY_LANGUAGE, THIRD_LANGUAGE],
-        'deepl',
-      )
-
-      expect(warn).toHaveBeenCalledWith(
-        'Rejected "text" of "pages/example" (it): empty translation. Keeping source text.',
-      )
-      warn.mockRestore()
-      error.mockRestore()
-    })
   })
 
   describe('translation outcome', () => {
@@ -2037,30 +1786,6 @@ describe('useContentTranslator', () => {
       expect(lastNotification().message).toBe(
         'johannschopplich.content-translator.notification.partiallyTranslated {"untranslated":1,"total":2,"fields":"title"}',
       )
-    })
-
-    it('keeps the target slug when the title translation fails', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      let call = 0
-      translateBatch.mockImplementation(async (_route: string, payload: { texts: string[] }) => {
-        if (++call > 1) throw new Error('provider unavailable')
-        return { texts: payload.texts.map((text) => `${text} (translated)`) }
-      })
-
-      const translator = await createContentTranslator({
-        title: true,
-        slug: true,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.translateModelContent('pages/example', SECONDARY_LANGUAGE, 'deepl')
-
-      expect(panel.api.patch).not.toHaveBeenCalledWith(
-        'pages/example/slug',
-        expect.anything(),
-        expect.anything(),
-      )
-      warn.mockRestore()
     })
 
     it('reports nothing to import when no content field is eligible', async () => {

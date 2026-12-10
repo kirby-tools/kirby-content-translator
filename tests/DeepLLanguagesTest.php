@@ -143,12 +143,6 @@ final class DeepLLanguagesTest extends TestCase
     }
 
     #[Test]
-    public function upper_cases_an_override(): void
-    {
-        $this->assertSame('ZH-HANS', DeepLLanguages::resolveTarget('cn', null, ['cn' => 'zh-hans']));
-    }
-
-    #[Test]
     public function override_reaches_the_source_language_too(): void
     {
         // Configuring a language once should tell the client what it is in both

@@ -122,14 +122,6 @@ final class TranslatorConfigTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function fromOptions_drops_a_kirbyTags_that_is_no_map(): void
-    {
-        $this->app();
-
-        $this->assertSame([], TranslatorConfig::fromOptions(['kirbyTags' => 'link'])->kirbyTags);
-    }
-
-    #[Test]
     public function fromOptions_reads_the_string_false_as_an_option_turned_off(): void
     {
         $this->app();

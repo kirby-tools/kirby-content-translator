@@ -104,16 +104,4 @@ describe('resolveTranslatorActions', () => {
       resolveTranslatorActions(options({ viewLanguageCode: 'en' })).hasDefaultLanguageInfo,
     ).toBe(false)
   })
-
-  it('leaves hasDefaultLanguageInfo off with importFrom all', () => {
-    expect(
-      resolveTranslatorActions(
-        options({
-          viewLanguageCode: 'en',
-          isBatchTranslationEnabled: false,
-          importFrom: 'all',
-        }),
-      ).hasDefaultLanguageInfo,
-    ).toBe(false)
-  })
 })

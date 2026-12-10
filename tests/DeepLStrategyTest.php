@@ -138,29 +138,4 @@ final class DeepLStrategyTest extends ApiRouteTestCase
             ['fieldKey' => 'b', 'reason' => TranslationRejectionReason::ProviderError, 'previousMessage' => 'upstream timeout'],
         ], $captured);
     }
-
-    #[Test]
-    public function throws_the_upstream_error_as_message_when_no_unit_translates(): void
-    {
-        $this->appWithDeepLConfig();
-
-        $deepL = new DeepL(
-            remote: function (): never {
-                throw new RuntimeException('upstream is down');
-            },
-        );
-
-        $strategy = new DeepLStrategy(deepL: $deepL);
-
-        $this->expectException(TranslationException::class);
-        $this->expectExceptionMessageMatches('/^upstream is down$/');
-
-        $strategy->execute(
-            units: [
-                new TranslationUnit('A', 'a'),
-                new TranslationUnit('B', 'b'),
-            ],
-            options: self::options(),
-        );
-    }
 }

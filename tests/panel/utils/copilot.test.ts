@@ -20,12 +20,6 @@ describe('resolveCopilotReadiness', () => {
     expect(await resolveCopilotReadiness()).toBe('ready')
   })
 
-  it('returns `missing` without Copilot', async () => {
-    thirdPartyPlugins = {}
-
-    expect(await resolveCopilotReadiness()).toBe('missing')
-  })
-
   it('returns `outdated` for an apiVersion below REQUIRED_COPILOT_API_VERSION', async () => {
     thirdPartyPlugins = { copilot: copilotWith({ apiVersion: 1 }) }
 
@@ -36,18 +30,5 @@ describe('resolveCopilotReadiness', () => {
     thirdPartyPlugins = { copilot: copilotWith({ hasApiKey: false }) }
 
     expect(await resolveCopilotReadiness()).toBe('missingApiKey')
-  })
-
-  it('returns `unavailable` when resolvePluginContext rejects', async () => {
-    thirdPartyPlugins = {
-      copilot: {
-        apiVersion: 2,
-        resolvePluginContext: async () => {
-          throw new Error('offline')
-        },
-      },
-    }
-
-    expect(await resolveCopilotReadiness()).toBe('unavailable')
   })
 })

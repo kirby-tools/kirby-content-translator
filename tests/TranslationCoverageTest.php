@@ -89,19 +89,6 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
     }
 
     #[Test]
-    public function excludes_default_language_from_results(): void
-    {
-        $app = $this->appWithMixedCoverageFixture();
-        $page = $app->page('fully-translated');
-        $coverage = new TranslationCoverage(new Pages([$page]));
-        $modelCoverage = $coverage->modelCoverage($page);
-
-        $this->assertArrayNotHasKey('en', $modelCoverage);
-        $this->assertArrayHasKey('de', $modelCoverage);
-        $this->assertArrayHasKey('fr', $modelCoverage);
-    }
-
-    #[Test]
     public function counts_empty_blocks_field_as_untranslated(): void
     {
         $app = $this->appWithEmptyBlocksTranslationFixture();

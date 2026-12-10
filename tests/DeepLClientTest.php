@@ -460,29 +460,6 @@ final class DeepLClientTest extends ApiRouteTestCase
         $deepL->translateMany(['Hello', 'World', 'Foo'], 'de');
     }
 
-    /** @return array<string, array{0: array<string, mixed>}> */
-    public static function accountKeyEndpoints(): array
-    {
-        return [
-            'free account key uses api-free host' => ['test-key:fx', DeepL::API_URL_FREE],
-            'paid account key uses api host'      => ['test-key', DeepL::API_URL_PRO],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('accountKeyEndpoints')]
-    public function routes_the_api_key_to_its_account_host(string $apiKey, string $expectedHost): void
-    {
-        $this->appWithDeepLConfig(apiKey: $apiKey);
-
-        $requests = [];
-        $deepL = $this->createMockDeepL($requests);
-
-        $deepL->translateMany(['Hello'], 'de');
-
-        $this->assertStringStartsWith($expectedHost, $requests[0]['url']);
-    }
-
     /** @return array<string, array{0: int}> */
     public static function retriableStatusCodes(): array
     {

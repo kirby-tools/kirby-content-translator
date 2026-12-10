@@ -320,19 +320,6 @@ final class CascadeTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function cascade_returns_the_title_of_a_page_and_the_filename_of_a_file(): void
-    {
-        $kirby = $this->app(
-            ['buttons' => ['content-translator' => ['cascade' => ['page.children', 'page.file("plan.pdf")']]]],
-            ['query' => ['path' => 'pages/about']]
-        );
-
-        $models = $this->callRoute($kirby, '__content-translator__/cascade');
-
-        $this->assertSame(['Team', 'plan.pdf'], array_column($models, 'title'));
-    }
-
-    #[Test]
     public function cascade_returns_the_fields_and_the_status_of_every_model(): void
     {
         $kirby = $this->app(

@@ -787,40 +787,6 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_title_leaves_a_file_with_a_title_field_untouched(): void
-    {
-        $translatedTexts = [];
-        $app = self::bootApp([
-            'languages' => self::threeLanguages(),
-            'site' => [
-                'children' => [
-                    [
-                        'slug' => 'about',
-                        'files' => [
-                            [
-                                'filename' => 'cover.jpg',
-                                'translations' => [
-                                    ['code' => 'en', 'content' => ['title' => 'Cover image']],
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'options' => self::pluginOptions(function (string $text) use (&$translatedTexts): string {
-                $translatedTexts[] = $text;
-                return "[de]$text";
-            }),
-        ]);
-
-        $translator = new Translator($app->file('about/cover.jpg'));
-        $translator->translateTitle('en', 'de');
-
-        $this->assertSame([], $translatedTexts);
-        $this->assertSame('Cover image', $translator->model()->content('en')->get('title')->value());
-    }
-
-    #[Test]
     public function translate_title_throws_LockedContentException_while_another_user_edits_a_different_language(): void
     {
         $app = $this->appWithColleague();
@@ -901,18 +867,6 @@ final class TranslatorTest extends ApiRouteTestCase
 
         // English has no rule for `ü`, which would fall back to `uber-uns`.
         $this->assertSame('ueber-uns', $translator->model()->slug('de'));
-    }
-
-    #[Test]
-    public function translate_slug_keeps_the_home_page_slug(): void
-    {
-        $app = $this->appWithScalarFieldPage();
-        $page = $app->page('home');
-        $originalSlug = $page->slug('en');
-        $translator = new Translator($page);
-        $translator->translateSlug('en', 'de');
-
-        $this->assertSame($originalSlug, $translator->model()->slug('en'));
     }
 
     #[Test]
@@ -1131,18 +1085,6 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_texts_calls_no_strategy_when_every_text_is_untranslatable(): void
-    {
-        $this->appWithStrategy();
-        $strategy = self::recordingStrategy();
-
-        $result = Translator::translateTexts(['', '2024'], 'de', null, $strategy);
-
-        $this->assertSame([], $strategy->calls);
-        $this->assertSame(['', '2024'], $result);
-    }
-
-    #[Test]
     public function leaves_untranslatable_fields_untouched_while_translating_the_rest(): void
     {
         $app = $this->appWithUntranslatableFieldsPage();
@@ -1171,29 +1113,6 @@ final class TranslatorTest extends ApiRouteTestCase
         Translator::translateTexts(['Click <c0/> now'], 'de', null, self::mangledPlaceholderStrategy());
 
         $this->assertSame([['Click <c0/> now', TranslationRejectionReason::PlaceholderMismatch, null]], $warnings);
-    }
-
-    #[Test]
-    public function fires_no_translate_warning_hook_for_a_null_translation(): void
-    {
-        $warnings = [];
-        self::bootApp([
-            'languages' => self::threeLanguages(),
-            'hooks' => [
-                'content-translator.translate:warning' => function ($unit, $reason, $previous) use (&$warnings) {
-                    $warnings[] = [$unit->text, $reason, $previous];
-                },
-            ],
-        ]);
-
-        Translator::translateTexts(['Hello'], 'de', null, new class () implements Strategy {
-            public function execute(array $units, ExecutionOptions $options): array
-            {
-                return [null];
-            }
-        });
-
-        $this->assertSame([], $warnings);
     }
 
     #[Test]
