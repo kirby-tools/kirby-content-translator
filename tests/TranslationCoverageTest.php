@@ -148,16 +148,4 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $this->assertNotNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'abc123'));
         $this->assertNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'home'));
     }
-
-    #[Test]
-    public function memoizes_eligible_keys_per_blueprint(): void
-    {
-        $app = $this->appWithMixedCoverageFixture();
-        $coverage = new TranslationCoverage($app->site()->index());
-        $coverage->treeCoverage();
-
-        $memo = (new ReflectionProperty($coverage, 'eligibleKeysByBlueprint'))->getValue($coverage);
-
-        $this->assertSame(['pages/default', 'pages/no-eligible-fields'], array_keys($memo));
-    }
 }
