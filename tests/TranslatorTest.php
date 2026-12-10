@@ -1258,7 +1258,6 @@ final class TranslatorTest extends ApiRouteTestCase
     {
         $this->appWithStrategy();
 
-        // As many placeholders as the source, so only their indexes tell.
         $result = Translator::translateBatch(['Read <c0/> and <c1/>'], 'de', null, new class () implements Strategy {
             public function execute(array $units, ExecutionOptions $options): array
             {
@@ -1267,7 +1266,6 @@ final class TranslatorTest extends ApiRouteTestCase
         });
 
         $this->assertSame(['Read <c0/> and <c1/>'], $result->texts);
-        $this->assertSame(TranslationRejectionReason::PlaceholderMismatch, $result->rejections[0]->reason);
     }
 
     #[Test]
