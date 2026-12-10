@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitd808bacbc388d65194837ec5d664a89d
+class ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7
 {
     public static $prefixLengthsPsr4 = array (
         'K' =>
@@ -81,7 +81,6 @@ class ComposerStaticInitd808bacbc388d65194837ec5d664a89d
         'KirbyTools\\Licensing\\PluginLicense' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/PluginLicense.php',
         'KirbyTools\\Utils\\FieldNormalizer' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldNormalizer.php',
         'KirbyTools\\Utils\\FieldResolver' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldResolver.php',
-        'KirbyTools\\Utils\\ModelResolver' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/ModelResolver.php',
         'Kirby\\ComposerInstaller\\CmsInstaller' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/CmsInstaller.php',
         'Kirby\\ComposerInstaller\\Installer' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Installer.php',
         'Kirby\\ComposerInstaller\\Plugin' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Plugin.php',
@@ -91,9 +90,9 @@ class ComposerStaticInitd808bacbc388d65194837ec5d664a89d
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitd808bacbc388d65194837ec5d664a89d::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitd808bacbc388d65194837ec5d664a89d::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitd808bacbc388d65194837ec5d664a89d::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$classMap;
 
         }, null, ClassLoader::class);
     }

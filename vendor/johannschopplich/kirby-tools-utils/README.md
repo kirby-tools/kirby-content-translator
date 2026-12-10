@@ -1,6 +1,6 @@
 # Kirby Tools Utils
 
-Shared utility classes for [Kirby Tools plugins](https://kirby.tools). This package provides common model and field resolution logic used across multiple plugins to avoid ambiguous class resolution when multiple plugins are installed together.
+Shared utility classes for [Kirby Tools plugins](https://kirby.tools). This package provides common field resolution logic used across multiple plugins to avoid ambiguous class resolution when multiple plugins are installed together.
 
 ## Requirements
 
@@ -23,18 +23,11 @@ use KirbyTools\Utils\FieldResolver;
 
 ## Classes
 
-### `ModelResolver`
-
-Resolves Kirby CMS models from different identifier formats:
-
-- **`resolveFromId`**: Resolves a model from a model ID (e.g., `site`, `page-id`, `file-id`)
-- **`resolveFromPath`**: Resolves a model from a Panel view path (e.g., `site`, `pages/xxx`, `pages/xxx/files/yyy`)
-
 ### `FieldResolver`
 
 Resolves blueprint fields from Kirby models:
 
-- **`resolveModelFields`**: Creates a Kirby Form from the model's blueprint fields and returns the exported field properties (excluding `title`, `slug`, and field values), keyed by the lowercased field name. Custom blueprint keys such as `copilot` are not exported; read them from `$model->blueprint()->fields()`, whose keys keep the field name's casing
+- **`resolveModelFields`**: Creates a Kirby Form from the model's blueprint fields and returns the props they send to the Panel (excluding `title`, `slug`, and field values), keyed by the lowercased field name. A field is `disabled` when the current user may not update the model or the field is not translatable in the current language. Custom blueprint keys such as `copilot` are not among them; read them from `$model->blueprint()->fields()`, whose keys keep the field name's casing
 
 ### `FieldNormalizer`
 

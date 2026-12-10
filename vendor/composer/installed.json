@@ -109,17 +109,17 @@
         },
         {
             "name": "johannschopplich/kirby-tools-utils",
-            "version": "1.0.0",
-            "version_normalized": "1.0.0.0",
+            "version": "2.0.0",
+            "version_normalized": "2.0.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kirby-tools/utils.git",
-                "reference": "5e66a6fb0213f5c870f991afa76c5cb45f25d26a"
+                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kirby-tools/utils/zipball/5e66a6fb0213f5c870f991afa76c5cb45f25d26a",
-                "reference": "5e66a6fb0213f5c870f991afa76c5cb45f25d26a",
+                "url": "https://api.github.com/repos/kirby-tools/utils/zipball/677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
+                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
                 "shasum": ""
             },
             "require": {
@@ -129,11 +129,11 @@
                 "getkirby/cms": "<6"
             },
             "require-dev": {
-                "getkirby/cms": "^6.0@beta",
-                "phpunit/phpunit": "^12"
+                "getkirby/cms": "^6.0",
+                "phpunit/phpunit": "^13"
             },
-            "time": "2026-11-19T09:53:35+00:00",
-            "published-time": "2026-11-19T09:55:44+00:00",
+            "time": "2026-12-10T12:36:54+00:00",
+            "published-time": "2026-12-10T12:37:27+00:00",
             "type": "library",
             "extra": {
                 "kirby-cms-path": false
@@ -152,14 +152,14 @@
                 {
                     "name": "Johann Schopplich",
                     "email": "hello@johannschopplich.com",
-                    "homepage": "https://johannschopplich.com"
+                    "homepage": "https://johann.schopplich.com"
                 }
             ],
             "description": "Shared utility classes for Kirby Tools plugins",
             "homepage": "https://github.com/kirby-tools/utils#readme",
             "support": {
                 "issues": "https://github.com/kirby-tools/utils/issues",
-                "source": "https://github.com/kirby-tools/utils/tree/v1.0.0"
+                "source": "https://github.com/kirby-tools/utils/tree/v2.0.0"
             },
             "install-path": "../johannschopplich/kirby-tools-utils"
         }
