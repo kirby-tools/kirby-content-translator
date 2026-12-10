@@ -1,0 +1,12 @@
+{
+  "$schema": "../kirby-text.schema.json",
+  "description": "A KirbyTag inside the value of another KirbyTag stays part of it rather than starting a span of its own.",
+  "sourceText": "Read (link: /a text: see (image: photo.jpg)) now",
+  "kirbyTagTypes": ["image", "link"],
+  "kirbyTags": {
+    "link": ["text"]
+  },
+  "translatedUnitTexts": ["Lies <c0/> jetzt", "siehe (image: photo.jpg)"],
+  "unitTexts": ["Read <c0/> now", "see (image: photo.jpg)"],
+  "restoredText": "Lies (link: /a text: siehe (image: photo.jpg)) jetzt"
+}
