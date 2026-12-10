@@ -4,13 +4,47 @@ import type {
   TranslationUnit,
 } from '../../../src/panel/translation/types'
 import type { LanguageVariables } from '../../../src/panel/translation/variables'
+import type { PluginContextResponse } from '../../../src/panel/types'
 import { describe, expect, it } from 'vitest'
 import {
   planVariableTranslation,
+  resolveVariableOptions,
   translateVariables,
 } from '../../../src/panel/translation/variables'
 
 const NO_KIRBY_TAGS: KirbyTagRules = { types: [], attributes: {} }
+
+describe('resolveVariableOptions', () => {
+  const context = {
+    config: { batch: true },
+    kirbyTagTypes: ['link'],
+  } as PluginContextResponse
+
+  it('prefers the props of the view button over the plugin options', () => {
+    const options = resolveVariableOptions(
+      { ...context, config: { batch: true, kirbyTags: { image: ['alt'] } } },
+      { batch: false, kirbyTags: { Link: ['text'] } },
+    )
+
+    expect(options).toEqual({
+      isBatchTranslationEnabled: false,
+      kirbyTags: { types: ['link'], attributes: { link: ['text'] } },
+    })
+  })
+
+  it('falls back to the plugin options', () => {
+    expect(resolveVariableOptions({ ...context, config: { batch: false } })).toEqual({
+      isBatchTranslationEnabled: false,
+      kirbyTags: { types: ['link'], attributes: {} },
+    })
+  })
+
+  it('coerces the loose boolean values Kirby sends for a view button prop', () => {
+    expect(resolveVariableOptions(context, { batch: '' }).isBatchTranslationEnabled).toBe(false)
+    expect(resolveVariableOptions(context, { batch: 'true' }).isBatchTranslationEnabled).toBe(true)
+    expect(resolveVariableOptions(context, { batch: 1 }).isBatchTranslationEnabled).toBe(true)
+  })
+})
 
 describe('planVariableTranslation', () => {
   it.each([

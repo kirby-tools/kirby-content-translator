@@ -8,10 +8,14 @@ import pAll from 'p-all'
 import { DEFAULT_BATCH_TRANSLATION_CONCURRENCY, VARIABLES_API_ROUTE } from '../constants'
 import { shouldReportBatchOutcome } from '../translation/report'
 import { reportRejections } from '../translation/result'
-import { isPending, planVariableTranslation, translateVariables } from '../translation/variables'
+import {
+  isPending,
+  planVariableTranslation,
+  resolveVariableOptions,
+  translateVariables,
+} from '../translation/variables'
 import { translatePlural } from '../utils/i18n'
 import { createStrategy } from '../utils/strategy'
-import { resolveVariableOptions } from '../utils/translator-config'
 import { useTranslationDialogs } from './dialogs'
 import { useTranslationNotifications } from './notifications'
 import { usePluginContext } from './plugin'

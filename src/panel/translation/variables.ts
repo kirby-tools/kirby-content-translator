@@ -1,3 +1,4 @@
+import type { PluginContextResponse, VariableOptions } from '../types'
 import type {
   ContentTranslationResult,
   KirbyTagRules,
@@ -22,8 +23,30 @@ export interface VariableTranslationPlan {
   pending: LanguageVariables
 }
 
+export interface ResolvedVariableOptions {
+  isBatchTranslationEnabled: boolean
+  kirbyTags: KirbyTagRules
+}
+
 interface VariableTextOptions {
   kirbyTags: KirbyTagRules
+}
+
+export function resolveVariableOptions(
+  context: PluginContextResponse,
+  options: VariableOptions = {},
+): ResolvedVariableOptions {
+  return {
+    isBatchTranslationEnabled: toBool(options.batch, context.config.batch),
+    kirbyTags: {
+      types: context.kirbyTagTypes,
+      attributes: Object.fromEntries(
+        Object.entries(options.kirbyTags ?? context.config.kirbyTags ?? {}).map(
+          ([type, attributes]) => [type.toLowerCase(), attributes],
+        ),
+      ),
+    },
+  }
 }
 
 export function planVariableTranslation(
@@ -138,6 +161,15 @@ export async function translateVariables(
 
 export function isPending(targetValue: unknown, sourceValue: unknown) {
   return isBlank(targetValue) || isSameValue(targetValue, sourceValue)
+}
+
+function toBool(value: unknown, defaultValue: boolean) {
+  if (value == null) return defaultValue
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') return value === 'true' || value === '1'
+  if (typeof value === 'number') return value === 1
+
+  return Boolean(value)
 }
 
 /** Compares like PHP's `===`, since the variables come from PHP. */

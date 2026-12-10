@@ -1,42 +1,5 @@
-import type { PluginContextResponse } from '../../../src/panel/types'
 import { describe, expect, it } from 'vitest'
-import {
-  describeMissingStrategy,
-  getStrategyAvailability,
-  resolveVariableOptions,
-} from '../../../src/panel/utils/translator-config'
-
-describe('resolveVariableOptions', () => {
-  const context = {
-    config: { batch: true },
-    kirbyTagTypes: ['link'],
-  } as PluginContextResponse
-
-  it('prefers the props of the view button over the plugin options', () => {
-    const options = resolveVariableOptions(
-      { ...context, config: { batch: true, kirbyTags: { image: ['alt'] } } },
-      { batch: false, kirbyTags: { Link: ['text'] } },
-    )
-
-    expect(options).toEqual({
-      isBatchTranslationEnabled: false,
-      kirbyTags: { types: ['link'], attributes: { link: ['text'] } },
-    })
-  })
-
-  it('falls back to the plugin options', () => {
-    expect(resolveVariableOptions({ ...context, config: { batch: false } })).toEqual({
-      isBatchTranslationEnabled: false,
-      kirbyTags: { types: ['link'], attributes: {} },
-    })
-  })
-
-  it('coerces the loose boolean values Kirby sends for a view button prop', () => {
-    expect(resolveVariableOptions(context, { batch: '' }).isBatchTranslationEnabled).toBe(false)
-    expect(resolveVariableOptions(context, { batch: 'true' }).isBatchTranslationEnabled).toBe(true)
-    expect(resolveVariableOptions(context, { batch: 1 }).isBatchTranslationEnabled).toBe(true)
-  })
-})
+import { describeMissingStrategy, getStrategyAvailability } from '../../../src/panel/utils/strategy'
 
 describe('getStrategyAvailability', () => {
   it('treats a custom strategy as usable without a DeepL key', () => {

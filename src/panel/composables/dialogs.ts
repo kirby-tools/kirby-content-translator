@@ -1,7 +1,7 @@
 import type { PanelLanguageInfo } from 'kirby-types'
 import type { StrategyName } from '../types'
 import type { PluginContextResponse } from '../utils/copilot-contract'
-import type { StrategyAvailability } from '../utils/translator-config'
+import type { StrategyAvailability } from '../utils/strategy'
 import { showLicenseToastOnce } from '@kirby-tools/licensing'
 import { useDialog, usePanel } from 'kirbyuse'
 import { STORAGE_KEY_PREFIX } from '../constants'
@@ -12,7 +12,7 @@ import {
   createTranslationDialogFields,
   createTranslationSubmitButton,
 } from '../utils/dialog-fields'
-import { getStrategyAvailability } from '../utils/translator-config'
+import { getStrategyAvailability } from '../utils/strategy'
 import { usePluginContext } from './plugin'
 
 const LICENSE_TOAST_COUNT_KEY = `${STORAGE_KEY_PREFIX}licenseToastCount`
