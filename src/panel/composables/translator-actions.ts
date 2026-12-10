@@ -7,7 +7,6 @@ import { resolveTranslatorActions } from '../utils/actions'
 import { resolveStrategyReadiness } from '../utils/strategy'
 import { resolveVariableOptions } from '../utils/translator-config'
 import { useTranslationHandlers } from './handlers'
-import { useModel } from './model'
 import { useContentTranslator, useTranslationState } from './translation'
 import { useVariableTranslation } from './variables'
 
@@ -15,7 +14,6 @@ import { useVariableTranslation } from './variables'
 export function useContentTranslatorActions() {
   const panel = usePanel()
   const { modelPath } = useContent()
-  const { getModelData } = useModel()
   const { isTranslating } = useTranslationState()
   const translator = useContentTranslator()
   const { hasAnyStrategy, missingStrategyMessage, isContentEditable } = translator
@@ -52,10 +50,9 @@ export function useContentTranslatorActions() {
   // The options come from the model's blueprint rather than from the props of
   // the button or field that is mounted, so every run reads the same ones.
   async function initialize(context: PluginContextResponse) {
-    const { id } = await getModelData(modelPath.value!)
     host.value = await panel.api.get<ModelResponse>(
       MODEL_API_ROUTE,
-      { id: id ?? 'site' },
+      { path: modelPath.value! },
       { silent: true },
     )
 

@@ -34,24 +34,36 @@ vi.mock('kirbyuse', async (importOriginal) => {
   }
 })
 
+const CONTEXT = {
+  config: { batch: true, DeepL: { apiKey: true } },
+  kirbyTagTypes: [],
+  homePageId: 'home',
+  errorPageId: 'error',
+} as unknown as PluginContextResponse
+
 describe('useContentTranslatorActions', () => {
   it('offers an import from every other language for a model with importFrom all', async () => {
     const model: ModelResponse = {
       fields: {},
       options: modelOptions({ importFrom: 'all' }),
     }
-    panel.api.get.mockImplementation(async (path: string) =>
-      path === '__content-translator__/model' ? model : { id: 'example' },
-    )
+    panel.api.get.mockResolvedValue(model)
     const { initialize, actions } = useContentTranslatorActions()
 
-    await initialize({
-      config: { batch: true, DeepL: { apiKey: true } },
-      kirbyTagTypes: [],
-      homePageId: 'home',
-      errorPageId: 'error',
-    } as unknown as PluginContextResponse)
+    await initialize(CONTEXT)
 
     expect(actions.value[0].map((action) => action.sourceLanguageCode)).toEqual(['en', 'de'])
+  })
+
+  it('initialize requests the model at modelPath', async () => {
+    panel.api.get.mockResolvedValue({ fields: {}, options: modelOptions() })
+
+    await useContentTranslatorActions().initialize(CONTEXT)
+
+    expect(panel.api.get).toHaveBeenLastCalledWith(
+      '__content-translator__/model',
+      { path: 'pages/example' },
+      { silent: true },
+    )
   })
 })

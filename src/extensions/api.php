@@ -14,7 +14,6 @@ use Kirby\Cms\Find;
 use Kirby\Cms\Pages;
 use Kirby\Exception\BadMethodCallException;
 use KirbyTools\Utils\FieldResolver;
-use KirbyTools\Utils\ModelResolver;
 
 return [
     'routes' => fn (App $kirby) => [
@@ -36,8 +35,8 @@ return [
             'pattern' => '__content-translator__/model',
             'method' => 'GET',
             'action' => function () use ($kirby) {
-                $id = $kirby->request()->query()->get('id');
-                $model = ModelResolver::resolveFromId($id);
+                $path = (string)$kirby->request()->query()->get('path');
+                $model = Find::parent($path);
 
                 return [
                     'fields' => FieldResolver::resolveModelFields($model),

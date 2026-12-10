@@ -14,7 +14,7 @@ final class ModelRouteTest extends ApiRouteTestCase
     public function returns_the_fields_and_the_options_of_the_model_blueprint(): void
     {
         $app = self::bootApp([
-            'request' => ['query' => ['id' => 'about']],
+            'request' => ['query' => ['path' => 'pages/about']],
             'languages' => [
                 ['code' => 'en', 'name' => 'English', 'default' => true],
                 ['code' => 'de', 'name' => 'Deutsch']
@@ -33,5 +33,22 @@ final class ModelRouteTest extends ApiRouteTestCase
         $this->assertSame(['text'], array_keys($response['fields']));
         $this->assertTrue($response['options']['slug']);
         $this->assertTrue($response['options']['hasCascade']);
+    }
+
+    #[Test]
+    public function returns_the_fields_of_the_blueprint_of_a_user(): void
+    {
+        $app = self::bootApp([
+            'request' => ['query' => ['path' => 'users/editor']],
+            'blueprints' => [
+                'users/editor' => ['fields' => ['biography' => ['type' => 'textarea']]]
+            ],
+            'roles' => [['name' => 'editor']],
+            'users' => [['id' => 'editor', 'email' => 'editor@example.com', 'role' => 'editor']]
+        ]);
+
+        $response = $this->callRoute($app, '__content-translator__/model');
+
+        $this->assertSame(['biography'], array_keys($response['fields']));
     }
 }
