@@ -230,33 +230,6 @@ abstract class TranslationCoverageTestCase extends ApiRouteTestCase
         ]);
     }
 
-    protected function appWithUuidPageFixture(): App
-    {
-        return self::bootApp([
-            'languages' => self::twoLanguages(),
-            'blueprints' => [
-                'pages/default' => [
-                    'fields' => ['text' => ['type' => 'text', 'translate' => true]],
-                ],
-            ],
-            'site' => [
-                'children' => [
-                    [
-                        'slug' => 'home',
-                        'template' => 'default',
-                        'translations' => [
-                            ['code' => 'en', 'content' => [
-                                'uuid' => 'abc123',
-                                'text' => 'Hello',
-                            ]],
-                            ['code' => 'de', 'content' => ['text' => 'Hallo']],
-                        ],
-                    ],
-                ],
-            ],
-        ]);
-    }
-
     protected function appWithNestedPagesFixture(): App
     {
         return self::bootApp([

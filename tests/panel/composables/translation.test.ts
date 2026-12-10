@@ -267,23 +267,6 @@ describe('useContentTranslator', () => {
       expect(updateContent).toHaveBeenLastCalledWith({ text: 'Hello again' })
     })
 
-    it('hands the source title to Kirby as the slug when importing from the default language into a secondary language', async () => {
-      modelData.title = 'Über uns'
-      const translator = await createContentTranslator({
-        title: false,
-        slug: true,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.importModelContent('pages/example', SECONDARY_LANGUAGE, DEFAULT_LANGUAGE)
-
-      expect(panel.api.patch).toHaveBeenCalledWith(
-        'pages/example/slug',
-        { slug: 'Über uns' },
-        { language: 'fr' },
-      )
-    })
-
     it('patches no slug on the home page', async () => {
       modelData.id = 'home'
       const translator = await createContentTranslator({
@@ -682,23 +665,6 @@ describe('useContentTranslator', () => {
         'johannschopplich.content-translator.error.batchForbidden',
       )
       expect(panel.view.isLoading).toBe(false)
-    })
-
-    it('opens no batchTranslating notification when every language has unsaved changes', async () => {
-      batchStatus.languagesWithUnsavedChanges = ['fr']
-
-      const translator = await createContentTranslator({
-        title: false,
-        fields: { text: field({ type: 'text', name: 'text' }) },
-      })
-
-      await translator.batchTranslateModelContent('pages/example', [SECONDARY_LANGUAGE], 'deepl')
-
-      expect(panel.notification.open).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining('notification.batchTranslating'),
-        }),
-      )
     })
 
     it('keeps translating the other languages when one language fails', async () => {

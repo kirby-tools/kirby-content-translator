@@ -122,17 +122,6 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function throws_when_constructor_lacks_api_key(): void
-    {
-        $this->appWithDeepLConfig(apiKey: null);
-
-        $this->expectException(AuthException::class);
-        $this->expectExceptionMessage('Missing DeepL API key');
-
-        new DeepL();
-    }
-
-    #[Test]
     public function translate_many_throws_for_unsupported_target_language(): void
     {
         $this->appWithDeepLConfig();

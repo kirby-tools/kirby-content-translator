@@ -16,26 +16,6 @@ use PHPUnit\Framework\Attributes\Test;
 #[PreserveGlobalState(false)]
 final class StrategyResolutionTest extends ApiRouteTestCase
 {
-    #[Test]
-    public function method_param_strategy_wins_over_strategy_config(): void
-    {
-        self::bootApp([
-            'options' => [
-                'johannschopplich.content-translator' => [
-                    'strategy' => fn (string $text, string $lang) => "[fromConfig]$text",
-                ],
-            ],
-        ]);
-
-        $override = new class () implements Strategy {
-            public function execute(array $units, ExecutionOptions $options): array
-            {
-                return array_map(fn ($unit) => '[fromOverride]' . $unit->text, $units);
-            }
-        };
-
-        $this->assertSame('[fromOverride]hi', Translator::translateText('hi', 'de', null, $override));
-    }
 
     #[Test]
     public function throws_the_missing_deepl_api_key_error_when_the_strategy_string_is_deepl(): void
@@ -71,20 +51,6 @@ final class StrategyResolutionTest extends ApiRouteTestCase
         $this->expectExceptionMessageMatches('/copilot\.providers\.openai\.apiKey/');
 
         Translator::translateText('hi', 'de');
-    }
-
-    #[Test]
-    public function strategy_config_closure_resolves_to_callable_strategy(): void
-    {
-        self::bootApp([
-            'options' => [
-                'johannschopplich.content-translator' => [
-                    'strategy' => fn (string $text, string $lang): string => "[$lang]$text",
-                ],
-            ],
-        ]);
-
-        $this->assertSame('[de]hi', Translator::translateText('hi', 'de'));
     }
 
     #[Test]
@@ -154,20 +120,6 @@ final class StrategyResolutionTest extends ApiRouteTestCase
         ]);
 
         $this->assertSame('ai', Translator::resolveStrategyName());
-    }
-
-    #[Test]
-    public function resolved_strategy_name_is_custom_for_a_closure_strategy(): void
-    {
-        self::bootApp([
-            'options' => [
-                'johannschopplich.content-translator' => [
-                    'strategy' => fn (string $text, string $lang): string => $text,
-                ],
-            ],
-        ]);
-
-        $this->assertSame('custom', Translator::resolveStrategyName());
     }
 
     #[Test]

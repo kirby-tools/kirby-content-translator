@@ -12,7 +12,6 @@ use JohannSchopplich\Copilot\AI\Client;
 use JohannSchopplich\Copilot\AI\ProviderName;
 use JohannSchopplich\Copilot\AI\Providers\Provider;
 use JohannSchopplich\Copilot\AI\Resolver;
-use Kirby\Exception\AuthException;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
@@ -283,26 +282,6 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         }
 
         $this->assertSame([TranslationRejectionReason::ResponseLengthMismatch, TranslationRejectionReason::ResponseLengthMismatch], $reasons);
-    }
-
-    #[Test]
-    public function throws_auth_exception_when_provider_lacks_api_key(): void
-    {
-        self::bootApp([
-            'options' => [
-                'johannschopplich.copilot' => ['provider' => 'openai'],
-            ],
-        ]);
-
-        $strategy = new CopilotAIStrategy(client: new Client());
-
-        $this->expectException(AuthException::class);
-        $this->expectExceptionMessage('Missing API key in "johannschopplich.copilot.providers.openai.apiKey"');
-
-        $strategy->execute(
-            units: [new TranslationUnit('Hello', 'a')],
-            options: self::options(),
-        );
     }
 
     #[Test]

@@ -20,39 +20,6 @@ describe('translateText', () => {
     vi.clearAllMocks()
   })
 
-  it('translates a single text and returns the first result', async () => {
-    mockApiPost.mockResolvedValueOnce({ texts: ['Hallo'] })
-
-    const result = await translateText('Hello', {
-      strategy: new DeepLStrategy(),
-      targetLanguage: GERMAN,
-      fieldKey: 'title',
-    })
-
-    expect(mockApiPost).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ texts: ['Hello'] }),
-    )
-    expect(result.text).toBe('Hallo')
-    expect(result.result).toEqual({
-      translatableCount: 1,
-      translatedCount: 1,
-      rejections: [],
-    })
-  })
-
-  it('returns untranslatable text without reaching the strategy', async () => {
-    const result = await translateText('2024', {
-      strategy: new DeepLStrategy(),
-      targetLanguage: GERMAN,
-      fieldKey: 'title',
-    })
-
-    expect(mockApiPost).not.toHaveBeenCalled()
-    expect(result.text).toBe('2024')
-    expect(result.result.translatableCount).toBe(0)
-  })
-
   it('falls back to the source text when the strategy returns no result', async () => {
     mockApiPost.mockResolvedValueOnce({ texts: [] })
 

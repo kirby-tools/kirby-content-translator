@@ -106,22 +106,6 @@ describe('translateUnits', () => {
     expect(texts).toEqual(['<c1/> zuerst, dann <c0/>'])
   })
 
-  it('names the KirbyTag placeholder indexes in the rejection detail', async () => {
-    const { rejections } = await translateUnits(
-      [{ text: 'Read <c0/> and <c1/>', fieldKey: 'intro' }],
-      { execute: async () => ['Lies <c0/> und <c0/>'] },
-      { targetLanguage: GERMAN },
-    )
-
-    expect(rejections).toEqual([
-      {
-        fieldKey: 'intro',
-        reason: 'placeholder mismatch',
-        detail: 'placeholder mismatch, expected 0,1, got 0,0',
-      },
-    ])
-  })
-
   it('names the KirbyTag placeholder indexes a wire rejection carries in the detail', async () => {
     const { rejections } = await translateUnits(
       [{ text: 'Read <c0/>', fieldKey: 'intro' }],

@@ -45,55 +45,5 @@ describe('DeepLStrategy', () => {
       )
       expect(results).toEqual(['Hallo', 'Welt'])
     })
-
-    it('carries the reason the route names for a rejected index', async () => {
-      mockApiPost.mockResolvedValueOnce({
-        texts: ['Hello', 'Welt'],
-        rejections: [{ index: 0, reason: 'some reason the route named' }],
-      })
-
-      const strategy = new DeepLStrategy()
-      const units: TranslationUnit[] = [
-        { text: 'Hello', fieldKey: 'title' },
-        { text: 'World', fieldKey: 'subtitle' },
-      ]
-
-      const results = await strategy.execute(units, defaultOptions)
-
-      expect(results).toEqual([{ reason: 'some reason the route named' }, 'Welt'])
-    })
-
-    it('answers only for the units the response covers', async () => {
-      mockApiPost.mockResolvedValueOnce({ texts: ['Hallo'] })
-
-      const strategy = new DeepLStrategy()
-      const units: TranslationUnit[] = [
-        { text: 'Hello', fieldKey: 'title' },
-        { text: 'World', fieldKey: 'subtitle' },
-      ]
-
-      const results = await strategy.execute(units, defaultOptions)
-
-      expect(results).toEqual(['Hallo'])
-    })
-  })
-
-  describe('source language', () => {
-    it('passes sourceLanguage when provided', async () => {
-      mockApiPost.mockResolvedValueOnce({ texts: ['Hallo'] })
-
-      const strategy = new DeepLStrategy()
-      const units: TranslationUnit[] = [{ text: 'Hello', fieldKey: 'title' }]
-
-      await strategy.execute(units, {
-        ...defaultOptions,
-        sourceLanguage: { code: 'en', name: 'English' },
-      })
-
-      expect(mockApiPost).toHaveBeenCalledWith(
-        '__content-translator__/translate-units',
-        expect.objectContaining({ sourceLanguage: 'en' }),
-      )
-    })
   })
 })

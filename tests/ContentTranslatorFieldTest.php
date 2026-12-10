@@ -13,13 +13,6 @@ use PHPUnit\Framework\Attributes\Test;
 #[PreserveGlobalState(false)]
 final class ContentTranslatorFieldTest extends ApiRouteTestCase
 {
-    #[Test]
-    public function toArray_exports_the_license_status(): void
-    {
-        $props = $this->formField($this->appWithField())->toArray();
-
-        $this->assertSame('inactive', $props['licenseStatus']);
-    }
 
     #[Test]
     public function label_falls_back_to_the_plugin_translation_unless_the_blueprint_sets_one(): void

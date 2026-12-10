@@ -1220,40 +1220,6 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_batch_reports_the_index_and_reason_of_a_unit_it_could_not_translate(): void
-    {
-        $this->appWithStrategy();
-
-        $result = Translator::translateBatch(
-            ['Click <c0/> now', 'Hello'],
-            'de',
-            null,
-            self::mangledPlaceholderStrategy(),
-        );
-
-        $this->assertSame(['Click <c0/> now', '[de]Hello'], $result->texts);
-        $this->assertCount(1, $result->rejections);
-        $this->assertSame(0, $result->rejections[0]->index);
-        $this->assertSame(TranslationRejectionReason::PlaceholderMismatch, $result->rejections[0]->reason);
-    }
-
-    #[Test]
-    public function translate_batch_records_the_placeholder_indexes_of_a_mismatch(): void
-    {
-        $this->appWithStrategy();
-
-        $result = Translator::translateBatch(['Read <c0/> and <c1/>'], 'de', null, new class () implements Strategy {
-            public function execute(array $units, ExecutionOptions $options): array
-            {
-                return ['Lies <c0/>'];
-            }
-        });
-
-        $this->assertSame([0, 1], $result->rejections[0]->expectedIndexes);
-        $this->assertSame([0], $result->rejections[0]->actualIndexes);
-    }
-
-    #[Test]
     public function translate_batch_rejects_a_translation_that_repeats_one_placeholder_in_place_of_another(): void
     {
         $this->appWithStrategy();

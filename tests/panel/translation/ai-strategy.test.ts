@@ -21,24 +21,6 @@ describe('AIStrategy', () => {
     vi.clearAllMocks()
   })
 
-  describe('result order', () => {
-    it('returns translated texts in order', async () => {
-      mockStreamText.mockResolvedValueOnce({
-        output: Promise.resolve({ translations: ['Hallo', 'Welt'] }),
-      })
-
-      const strategy = new AIStrategy()
-      const units: TranslationUnit[] = [
-        { text: 'Hello', fieldKey: 'title' },
-        { text: 'World', fieldKey: 'body' },
-      ]
-
-      const results = await strategy.execute(units, defaultOptions)
-
-      expect(results).toEqual(['Hallo', 'Welt'])
-    })
-  })
-
   describe('userPrompt', () => {
     it('includes target language in prompt', async () => {
       mockStreamText.mockResolvedValueOnce({

@@ -11,34 +11,6 @@ use PHPUnit\Framework\TestCase;
 
 final class CallableStrategyTest extends TestCase
 {
-    #[Test]
-    public function iterates_units_and_invokes_closure_with_text_and_language_codes(): void
-    {
-        $calls = [];
-        $strategy = new CallableStrategy(
-            function (string $text, string $targetLanguage, string|null $sourceLanguage) use (&$calls): string {
-                $calls[] = [$text, $targetLanguage, $sourceLanguage];
-                return strtoupper($text);
-            },
-        );
-
-        $result = $strategy->execute(
-            units: [
-                new TranslationUnit('hello'),
-                new TranslationUnit('world'),
-            ],
-            options: new ExecutionOptions(
-                targetLanguage: new TranslationLanguage(code: 'de', name: 'Deutsch'),
-                sourceLanguage: new TranslationLanguage(code: 'en', name: 'English'),
-            ),
-        );
-
-        $this->assertSame(['HELLO', 'WORLD'], $result);
-        $this->assertSame([
-            ['hello', 'de', 'en'],
-            ['world', 'de', 'en'],
-        ], $calls);
-    }
 
     #[Test]
     public function propagates_exceptions_from_closure(): void

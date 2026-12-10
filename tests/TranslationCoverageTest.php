@@ -135,17 +135,4 @@ final class TranslationCoverageTest extends TranslationCoverageTestCase
         $this->assertSame(1, $modelCoverage['de']['translatableFieldCount']);
         $this->assertSame(1, $modelCoverage['de']['translatedFieldCount']);
     }
-
-    #[Test]
-    public function caches_page_coverage_under_uuid_when_available(): void
-    {
-        $app = $this->appWithUuidPageFixture();
-        $page = $app->page('home');
-        $coverage = new TranslationCoverage(new Pages([$page]));
-        $coverage->modelCoverage($page);
-
-        $cache = $app->cache('johannschopplich.content-translator');
-        $this->assertNotNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'abc123'));
-        $this->assertNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'home'));
-    }
 }

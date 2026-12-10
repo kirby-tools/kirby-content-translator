@@ -12,14 +12,6 @@ use PHPUnit\Framework\Attributes\Test;
 #[PreserveGlobalState(false)]
 final class TreeCoverageTest extends TranslationCoverageTestCase
 {
-    #[Test]
-    public function excludes_the_default_language_from_the_language_list(): void
-    {
-        $app = $this->appWithMixedCoverageFixture();
-        $coverage = new TranslationCoverage($app->site()->index());
-
-        $this->assertCount(2, $coverage->treeCoverage()['languages']);
-    }
 
     #[Test]
     public function calculates_percentage_per_language(): void

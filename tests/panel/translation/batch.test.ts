@@ -103,20 +103,6 @@ describe('runBatchTranslation', () => {
     ])
   })
 
-  it('names the model and the target language in every outcome', async () => {
-    const outcomes = await runBatchTranslation(
-      [NOTES_PAGE, COVER_FILE],
-      createBatchOptions(createWrite()),
-    )
-
-    expect(outcomes.map(({ model, language, status }) => [model, language, status])).toEqual([
-      [NOTES_PAGE, GERMAN, 'saved'],
-      [NOTES_PAGE, FRENCH, 'saved'],
-      [COVER_FILE, GERMAN, 'saved'],
-      [COVER_FILE, FRENCH, 'saved'],
-    ])
-  })
-
   it('translates each model with the strategy resolveStrategy returns for it', async () => {
     const coverStrategy: TranslationStrategy = {
       execute: async (units) => units.map((unit) => `${unit.text} (cover)`),

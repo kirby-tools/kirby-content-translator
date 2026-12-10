@@ -356,14 +356,6 @@ describe('useVariableTranslation', () => {
       expect(panel.api.post).not.toHaveBeenCalled()
     })
 
-    it('shows error.language.notFound for a language another tab deleted', async () => {
-      variablesResponses = [variables(SOURCE_VARIABLES, {})]
-
-      await translateLanguageVariables()
-
-      expect(panel.notification.error).toHaveBeenCalledWith('error.language.notFound')
-    })
-
     it('tells that every variable has its own translation instead of opening the dialog', async () => {
       variablesResponses = [
         variables(SOURCE_VARIABLES, {

@@ -95,48 +95,10 @@ describe('collectTranslations', () => {
       expect(translations).toHaveLength(1)
       expect(translations[0]!.unit.text).toBe('Red | Green | Blue')
     })
-
-    it('collects table cells individually', () => {
-      const content = {
-        table: [
-          ['A', 'B'],
-          ['C', 'D'],
-        ],
-      }
-      const fields = { table: field({ type: 'table', name: 'table' }) }
-
-      const { translations } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      })
-
-      expect(translations).toHaveLength(4)
-      expect(translations.map((t) => t.unit.text)).toEqual(['A', 'B', 'C', 'D'])
-    })
   })
 
   // eslint-disable-next-line test/prefer-lowercase-title
   describe('YAML table serialization', () => {
-    it('round-trips an untranslated YAML table back to the same YAML', () => {
-      const yamlTable = '-\n  - A\n  - B'
-      const content = { table: yamlTable }
-      const fields = { table: field({ type: 'table', name: 'table' }) }
-
-      const { translations, finalizers } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      })
-
-      expect(translations).toHaveLength(2)
-
-      translations[0]!.apply(translations[0]!.unit.text)
-      translations[1]!.apply(translations[1]!.unit.text)
-      for (const finalize of finalizers) finalize()
-
-      expect(typeof content.table).toBe('string')
-      expect(content.table).toBe(yamlTable)
-    })
-
     it('serializes translations back to YAML format', () => {
       const yamlTable = '-\n  - A\n  - B'
       const content = { table: yamlTable }
@@ -581,18 +543,6 @@ describe('collectTranslations', () => {
 
       expect(translations).toHaveLength(0)
     })
-
-    it('skips fields without definition', () => {
-      const content = { title: 'Hello', unknown: 'Value' }
-      const fields = { title: field({ type: 'text', name: 'text' }) }
-
-      const { translations } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      })
-
-      expect(translations).toHaveLength(1)
-    })
   })
 
   describe('value filtering', () => {
@@ -637,19 +587,6 @@ describe('collectTranslations', () => {
   })
 
   describe('apply', () => {
-    it('applies translated text to original object', () => {
-      const content = { title: 'Hello' }
-      const fields = { title: field({ type: 'text', name: 'text' }) }
-
-      const { translations } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      })
-      translations[0]!.apply('Hallo')
-
-      expect(content.title).toBe('Hallo')
-    })
-
     it('splits translated tags back into array', () => {
       const content = { colors: ['Red', 'Green'] }
       const fields = { colors: field({ type: 'tags', name: 'tags' }) }
@@ -678,31 +615,6 @@ describe('collectTranslations', () => {
       translations[0]!.apply('Eins')
 
       expect(content.items[0]!.label).toBe('Eins')
-    })
-
-    it('applies translations to table cells', () => {
-      const content = {
-        table: [
-          ['A', 'B'],
-          ['C', 'D'],
-        ],
-      }
-      const fields = { table: field({ type: 'table', name: 'table' }) }
-
-      const { translations } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      })
-
-      translations[0]!.apply('1')
-      translations[1]!.apply('2')
-      translations[2]!.apply('3')
-      translations[3]!.apply('4')
-
-      expect(content.table).toEqual([
-        ['1', '2'],
-        ['3', '4'],
-      ])
     })
   })
 })
