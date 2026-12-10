@@ -172,6 +172,10 @@ describe('collectTranslations', () => {
 
       expect(translations).toHaveLength(1)
       expect(translations[0]!.unit.text).toBe('Nested')
+
+      translations[0]!.apply('Verschachtelt')
+
+      expect(content.meta.title).toBe('Verschachtelt')
     })
 
     it('translates the entries of an entries field whose entry field is text', () => {
