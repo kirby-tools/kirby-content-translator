@@ -23,12 +23,13 @@ import {
   COVERAGE_MISSING_FIELDS_API_ROUTE,
   DEFAULT_BATCH_TRANSLATION_CONCURRENCY,
 } from '../constants'
-import { translateContent, translateTitle } from '../translation'
 import { runBatchTranslation } from '../translation/batch'
 import { planBatchRun } from '../translation/batch-plan'
+import { translateContent } from '../translation/content'
 import { planImport, planSingleTranslation } from '../translation/plan'
 import { fieldLabel, shouldReportBatchOutcome } from '../translation/report'
 import { mergeTranslationResults, reportRejections } from '../translation/result'
+import { translateTitle } from '../translation/text'
 import { filterEligibleContent, isEligibleField } from '../utils/filter'
 import { translatePlural } from '../utils/i18n'
 import { isFileModelPath, isSiteModelPath, isUserModelPath } from '../utils/model-path'

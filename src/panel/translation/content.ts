@@ -7,9 +7,6 @@ import type {
 import { collectTranslations } from './collector'
 import { translateUnits } from './dispatch'
 
-export * from './strategies'
-export * from './text'
-
 /**
  * Translates every collected unit, writes the results back into `obj` and
  * reports how much of it was translated.

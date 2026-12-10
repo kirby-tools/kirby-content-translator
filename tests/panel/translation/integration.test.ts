@@ -1,6 +1,7 @@
 import type { TranslationStrategy } from '../../../src/panel/translation/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AIStrategy, translateContent } from '../../../src/panel/translation'
+import { translateContent } from '../../../src/panel/translation/content'
+import { AIStrategy } from '../../../src/panel/translation/strategies'
 import { field } from '../utils'
 
 const mockStreamText = vi.fn()

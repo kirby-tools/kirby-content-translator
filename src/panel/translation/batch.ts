@@ -9,7 +9,7 @@ import type { ContentTranslationResult, KirbyTagRules, TranslationStrategy } fro
 import pAll from 'p-all'
 import { filterEligibleContent } from '../utils/filter'
 import { isFileModelPath, isSiteModelPath, isUserModelPath } from '../utils/model-path'
-import { translateContent } from './index'
+import { translateContent } from './content'
 import { planBatchLanguageTranslation } from './plan'
 import { mergeTranslationResults, reportRejections } from './result'
 import { translateTitle } from './text'

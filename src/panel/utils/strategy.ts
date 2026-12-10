@@ -1,6 +1,6 @@
 import type { TranslationStrategy } from '../translation/types'
 import type { PluginConfig, StrategyName } from '../types'
-import { AIStrategy, DeepLStrategy } from '../translation'
+import { AIStrategy, DeepLStrategy } from '../translation/strategies'
 import { resolveCopilotReadiness } from './copilot'
 import { describeMissingStrategy, getStrategyAvailability } from './translator-config'
 

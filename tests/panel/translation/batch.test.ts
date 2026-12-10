@@ -6,13 +6,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { runBatchTranslation } from '../../../src/panel/translation/batch'
 import { field, modelOptions } from '../utils'
 
-// The strategies behind the `translation` barrel import `kirbyuse`, which reads
-// `window` on load.
-vi.mock('kirbyuse', async () => {
-  const { baseKirbyuseMock } = await import('../helpers/mock-kirbyuse')
-  return baseKirbyuseMock()
-})
-
 const ENGLISH = {
   code: 'en',
   name: 'English',
