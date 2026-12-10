@@ -120,7 +120,15 @@ describe('useTranslationDialogs', () => {
     ])
 
     expect(openFieldsDialog.mock.calls[0]![0].value.languages).toEqual(['de', 'fr'])
-    expect(result).toEqual({ strategyName: 'deepl', languages: [german] })
+    expect(result?.languages).toEqual([german])
     expect(localStorage.getItem(storedLanguagesKey)).toBe('["fr"]')
+  })
+
+  it('openBatchTranslationDialog returns strategy deepl from a dialog without a strategyName field', async () => {
+    openFieldsDialog = vi.fn(async () => ({ languages: ['fr'] }))
+
+    const result = await useTranslationDialogs().openBatchTranslationDialog('Help')
+
+    expect(result?.strategyName).toBe('deepl')
   })
 })
