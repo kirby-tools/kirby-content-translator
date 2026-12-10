@@ -120,7 +120,7 @@ describe('useTranslationDialogs', () => {
     ])
 
     expect(openFieldsDialog.mock.calls[0]![0].value.languages).toEqual(['de', 'fr'])
-    expect(result?.languages).toEqual([german])
+    expect(result).toEqual({ strategyName: 'deepl', languages: [german] })
     expect(localStorage.getItem(storedLanguagesKey)).toBe('["fr"]')
   })
 })
