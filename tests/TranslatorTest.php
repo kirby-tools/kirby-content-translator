@@ -928,6 +928,32 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function translate_slug_builds_the_slug_with_the_rules_of_the_language_it_writes(): void
+    {
+        $app = self::bootApp([
+            'languages' => self::threeLanguages(),
+            'site' => [
+                'children' => [
+                    [
+                        'slug' => 'about',
+                        'template' => 'default',
+                        'translations' => [
+                            ['code' => 'en', 'content' => ['title' => 'About']],
+                        ],
+                    ],
+                ],
+            ],
+            'options' => self::pluginOptions(static fn (string $text): string => 'Über uns'),
+        ]);
+
+        $translator = new Translator($app->page('about'));
+        $translator->translateSlug('de', 'de', 'en');
+
+        // English has no rule for `ü`, which would fall back to `uber-uns`.
+        $this->assertSame('ueber-uns', $translator->model()->slug('de'));
+    }
+
+    #[Test]
     public function translate_slug_keeps_the_home_page_slug(): void
     {
         $app = $this->appWithScalarFieldPage();

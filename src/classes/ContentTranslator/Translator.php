@@ -22,12 +22,15 @@ use JohannSchopplich\ContentTranslator\Translation\UntranslatableText;
 use JohannSchopplich\Copilot\AI\Client as CopilotClient;
 use Kirby\Cms\App;
 use Kirby\Cms\File;
+use Kirby\Cms\Language;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
+use Kirby\Cms\Url;
 use Kirby\Content\LockedContentException;
 use Kirby\Exception\AuthException;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\LogicException;
+use Kirby\Toolkit\Str;
 use KirbyTools\Utils\FieldResolver;
 
 final class Translator
@@ -267,8 +270,30 @@ final class Translator
 
         if ($translatedSlug !== null) {
             $this->writeUnlocked(function () use ($translatedSlug, $contentLanguageCode) {
-                $this->model = $this->model->changeSlug($translatedSlug, $contentLanguageCode);
+                $this->model = $this->model->changeSlug(
+                    self::slug($translatedSlug, Language::ensure($contentLanguageCode)),
+                    $contentLanguageCode
+                );
             });
+        }
+    }
+
+    /**
+     * Sanitizes with the slug rules of the language the slug is written to.
+     * Kirby reads them from the current language, which outside of a request
+     * for that language is another one.
+     *
+     * @internal
+     */
+    public static function slug(string $text, Language $language): string
+    {
+        $previousRules = Str::$language;
+        Str::$language = $language->rules();
+
+        try {
+            return Url::slug($text);
+        } finally {
+            Str::$language = $previousRules;
         }
     }
 

@@ -9,10 +9,8 @@ use Kirby\Cms\Language;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
-use Kirby\Cms\Url;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Form;
-use Kirby\Toolkit\Str;
 use KirbyTools\Utils\FieldResolver;
 use Throwable;
 
@@ -123,7 +121,7 @@ final class BatchTranslation
 
         if ($slug !== null && $slug !== '' && $model instanceof Page && !$model->isHomeOrErrorPage()) {
             try {
-                $model = $model->changeSlug(self::slug($slug, $language), $language->code());
+                $model = $model->changeSlug(Translator::slug($slug, $language), $language->code());
             } catch (Throwable $error) {
                 $result['slugError'] = $error->getMessage();
             }
@@ -136,22 +134,6 @@ final class BatchTranslation
         }
 
         return $result;
-    }
-
-    /**
-     * Sanitizes with the target language's slug rules. Kirby reads them from
-     * the current language, which in a batch is the default language.
-     */
-    private static function slug(string $text, Language $language): string
-    {
-        $previousRules = Str::$language;
-        Str::$language = $language->rules();
-
-        try {
-            return Url::slug($text);
-        } finally {
-            Str::$language = $previousRules;
-        }
     }
 
     private static function lockingUsername(ModelWithContent $model): string|null
