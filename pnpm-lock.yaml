@@ -195,8 +195,8 @@ importers:
         specifier: ^0.10.3
         version: 0.10.3
       '@kirby-tools/licensing':
-        specifier: ^1.1.0
-        version: 1.1.0(kirbyuse@2.0.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
+        specifier: ^2.0.0
+        version: 2.0.0(kirbyuse@2.0.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -675,10 +675,10 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@kirby-tools/licensing@1.1.0':
-    resolution: {integrity: sha512-lFEJVQ/h5qK4WOPPr4cU8y4AKwAkHJnhN07Vzq+jbmQfIj4ikeR41ZKPL2/+OyJIaF+ug1elHUkmC10x/++r+A==}
+  '@kirby-tools/licensing@2.0.0':
+    resolution: {integrity: sha512-hD6DT+v6qqF+dPZEvPYobDTYi7KfVE8uZXnJ+h7kSUtEk+M+T3TgS1VPFBQGCBOVA9t5gMHklZPtWb2MPO2BHw==}
     peerDependencies:
-      kirbyuse: ^2.0.0-beta.5
+      kirbyuse: ^2.0.0
       vue: ^3
 
   '@one-ini/wasm@0.2.1':
@@ -3587,7 +3587,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@kirby-tools/licensing@1.1.0(kirbyuse@2.0.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))':
+  '@kirby-tools/licensing@2.0.0(kirbyuse@2.0.0(vue@3.5.46(typescript@6.0.3)))(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       kirbyuse: 2.0.0(vue@3.5.46(typescript@6.0.3))
       vue: 3.5.46(typescript@6.0.3)

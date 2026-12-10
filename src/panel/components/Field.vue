@@ -64,6 +64,7 @@ if (panel.multilang) {
         :dialog="licenseDialog"
         :license-status="licenseStatus"
         pricing-url="https://kirby.tools/content-translator/buy"
+        variant="filled"
       />
     </template>
 
