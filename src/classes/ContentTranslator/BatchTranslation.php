@@ -11,7 +11,6 @@ use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Form;
-use KirbyTools\Utils\FieldResolver;
 use Throwable;
 
 /**
@@ -33,7 +32,7 @@ final class BatchTranslation
         return [
             'path' => self::path($model),
             'title' => $model instanceof File ? $model->filename() : $model->title()->value(),
-            'fields' => FieldResolver::resolveModelFields($model),
+            'fields' => TranslatorConfig::modelFields($model),
             'options' => TranslatorConfig::forModel($model)->toArray(),
             'status' => self::status($model)
         ];

@@ -6,6 +6,7 @@ namespace JohannSchopplich\ContentTranslator;
 
 use Kirby\Cms\App;
 use Kirby\Cms\ModelWithContent;
+use Kirby\Form\Fields;
 use Kirby\Toolkit\A;
 
 final readonly class TranslatorConfig
@@ -56,6 +57,20 @@ final readonly class TranslatorConfig
             ...self::blueprintOptions($model),
             ...array_filter($options, static fn (mixed $value): bool => $value !== null)
         ]);
+    }
+
+    /**
+     * Leaves out `title` and `slug`, which a page and the site translate
+     * through their own options.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function modelFields(ModelWithContent $model): array
+    {
+        $fields = Fields::for($model)->toProps();
+        unset($fields['title'], $fields['slug']);
+
+        return $fields;
     }
 
     public static function fromOptions(array $options = []): self

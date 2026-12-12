@@ -31,7 +31,6 @@ use Kirby\Exception\AuthException;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\LogicException;
 use Kirby\Toolkit\Str;
-use KirbyTools\Utils\FieldResolver;
 
 final class Translator
 {
@@ -46,7 +45,7 @@ final class Translator
     ) {
         $this->kirby = $model->kirby();
         $this->model = $model;
-        $this->fields = FieldResolver::resolveModelFields($model);
+        $this->fields = TranslatorConfig::modelFields($model);
         $this->config = TranslatorConfig::forModel($model, $options);
     }
 

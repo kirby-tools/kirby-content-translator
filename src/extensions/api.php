@@ -13,7 +13,6 @@ use Kirby\Cms\App;
 use Kirby\Cms\Find;
 use Kirby\Cms\Pages;
 use Kirby\Exception\BadMethodCallException;
-use KirbyTools\Utils\FieldResolver;
 
 return [
     'routes' => fn (App $kirby) => [
@@ -39,7 +38,7 @@ return [
                 $model = Find::parent($path);
 
                 return [
-                    'fields' => FieldResolver::resolveModelFields($model),
+                    'fields' => TranslatorConfig::modelFields($model),
                     'options' => TranslatorConfig::forModel($model)->toArray()
                 ];
             }

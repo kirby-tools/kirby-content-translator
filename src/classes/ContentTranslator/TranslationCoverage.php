@@ -14,7 +14,6 @@ use Kirby\Cms\User;
 use Kirby\Content\Content;
 use Kirby\Exception\LogicException;
 use Kirby\Uuid\ModelUuid;
-use KirbyTools\Utils\FieldResolver;
 
 final class TranslationCoverage
 {
@@ -452,7 +451,7 @@ final class TranslationCoverage
         $config = $this->config($model);
         $keys = [];
 
-        foreach (FieldResolver::resolveModelFields($model) as $key => $props) {
+        foreach (TranslatorConfig::modelFields($model) as $key => $props) {
             if ($config->isEligibleField($key, $props)) {
                 $keys[] = $key;
             }

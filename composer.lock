@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "54de16e0d1596bf20f7c7abf895991b7",
+    "content-hash": "c65af0594a4a491e026e5f0b584af0fd",
     "packages": [
         {
             "name": "getkirby/composer-installer",
@@ -106,59 +106,6 @@
             },
             "time": "2026-11-27T15:38:44+00:00",
             "published-time": "2026-11-27T15:39:50+00:00"
-        },
-        {
-            "name": "johannschopplich/kirby-tools-utils",
-            "version": "2.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/kirby-tools/utils.git",
-                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/kirby-tools/utils/zipball/677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
-                "reference": "677a5f50d5e1392fc4d69c3ee07b4120a2e11a99",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.3"
-            },
-            "conflict": {
-                "getkirby/cms": "<6"
-            },
-            "require-dev": {
-                "getkirby/cms": "^6.0",
-                "phpunit/phpunit": "^13"
-            },
-            "type": "library",
-            "extra": {
-                "kirby-cms-path": false
-            },
-            "autoload": {
-                "psr-4": {
-                    "KirbyTools\\Utils\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "AGPL-3.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "Johann Schopplich",
-                    "email": "hello@johannschopplich.com",
-                    "homepage": "https://johann.schopplich.com"
-                }
-            ],
-            "description": "Shared utility classes for Kirby Tools plugins",
-            "homepage": "https://github.com/kirby-tools/utils#readme",
-            "support": {
-                "issues": "https://github.com/kirby-tools/utils/issues",
-                "source": "https://github.com/kirby-tools/utils/tree/v2.0.0"
-            },
-            "time": "2026-12-10T12:36:54+00:00",
-            "published-time": "2026-12-10T12:37:27+00:00"
         }
     ],
     "packages-dev": [
