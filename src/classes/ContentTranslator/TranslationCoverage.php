@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace JohannSchopplich\ContentTranslator;
 
+use Closure;
 use Kirby\Cms\App;
 use Kirby\Cms\File;
 use Kirby\Cms\Language;
@@ -32,10 +33,11 @@ final class TranslationCoverage
     private array $eligibleKeysByBlueprint = [];
 
     /**
+     * @param Pages|Closure(): Pages $pages A closure defers building the pages until the tree index is rebuilt
      * @throws LogicException When called on a single-language Kirby installation
      */
     public function __construct(
-        private readonly Pages $pages
+        private readonly Pages|Closure $pages
     ) {
         $this->kirby = App::instance();
 
@@ -282,10 +284,11 @@ final class TranslationCoverage
      */
     private function hosts(): array
     {
+        $pages = $this->pages instanceof Closure ? ($this->pages)() : $this->pages;
         $cascadeByHostPath = [];
         $hostPathByModelPath = [];
 
-        foreach ($this->pages as $page) {
+        foreach ($pages as $page) {
             $path = BatchTranslation::path($page);
 
             if (isset($hostPathByModelPath[$path]) || $this->config($page)->cascade === []) {
@@ -306,7 +309,7 @@ final class TranslationCoverage
 
         $hosts = [];
 
-        foreach ($this->pages as $page) {
+        foreach ($pages as $page) {
             $path = BatchTranslation::path($page);
 
             if (!isset($hostPathByModelPath[$path])) {

@@ -41,6 +41,31 @@ final class CoverageRouteTest extends TranslationCoverageTestCase
     }
 
     #[Test]
+    public function resolves_the_coverage_pages_option_only_while_the_tree_index_is_cold(): void
+    {
+        $callCount = 0;
+        $app = $this->appWithNestedPagesFixture()->clone([
+            'options' => [
+                self::PLUGIN_OPTION_KEY => [
+                    'coverage' => [
+                        'pages' => static function () use (&$callCount): Pages {
+                            $callCount++;
+
+                            return App::instance()->site()->index();
+                        }
+                    ]
+                ]
+            ]
+        ]);
+        $app->impersonate('kirby');
+
+        $this->callRoute($app, '__content-translator__/coverage');
+        $this->callRoute($app, '__content-translator__/coverage');
+
+        $this->assertSame(1, $callCount);
+    }
+
+    #[Test]
     public function returns_the_incomplete_children_of_the_parent_parameter(): void
     {
         $response = $this->coverage(['request' => ['query' => ['parent' => 'parent']]]);
