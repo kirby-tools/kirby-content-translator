@@ -10,7 +10,6 @@ import type {
 } from 'kirby-types'
 import type { CollectedTranslation, CollectorOptions, CollectorResult } from './types'
 import { isObject } from 'utilful'
-import * as yaml from 'yaml'
 import { flattenTabFields, isBlockTranslatable } from '../utils/fields'
 import { splitKirbyText } from './kirby-text'
 
@@ -137,7 +136,7 @@ function collectFromField(
       },
     })
   } else if (field.type === 'table') {
-    collectFromTableField(obj, key, fieldKey, value, context)
+    collectFromTableField(fieldKey, value, context)
   } else if (field.type === 'structure' && Array.isArray(value)) {
     const structureField = field as KirbyStructureFieldProps
     for (const item of value) {
@@ -187,31 +186,11 @@ function collectFromField(
   }
 }
 
-function collectFromTableField(
-  obj: Record<string, unknown>,
-  key: string,
-  fieldKey: string,
-  value: unknown,
-  context: CollectorContext,
-) {
-  let tableData = value as string | string[][]
-  let isYamlEncoded = false
+function collectFromTableField(fieldKey: string, value: unknown, context: CollectorContext) {
+  // The table field hands the Panel decoded rows; the stored YAML never arrives here.
+  if (!Array.isArray(value)) return
 
-  if (typeof tableData === 'string') {
-    isYamlEncoded = true
-    try {
-      tableData = yaml.parse(tableData) as string[][]
-    } catch (error) {
-      console.error(`Failed to parse table field "${fieldKey}" as YAML:`, error)
-      return
-    }
-  }
-
-  if (!Array.isArray(tableData)) return
-
-  const tableRef = tableData
-
-  for (const [rowIndex, row] of tableData.entries()) {
+  for (const [rowIndex, row] of value.entries()) {
     if (!Array.isArray(row)) continue
 
     for (const [colIndex, cell] of row.entries()) {
@@ -223,25 +202,9 @@ function collectFromTableField(
           fieldKey: `${fieldKey}[${rowIndex}][${colIndex}]`,
         },
         apply(translatedText) {
-          tableRef[rowIndex]![colIndex] = translatedText
+          row[colIndex] = translatedText
         },
       })
     }
-  }
-
-  if (isYamlEncoded) {
-    context.finalizers.push(() => {
-      const rowStrings = tableRef.map((row) => {
-        if (!Array.isArray(row)) return ''
-        return yaml
-          .stringify(row)
-          .trim()
-          .split('\n')
-          .map((line) => `  ${line}`)
-          .join('\n')
-      })
-
-      obj[key] = rowStrings.map((rowString) => `-\n${rowString}`).join('\n')
-    })
   }
 }
