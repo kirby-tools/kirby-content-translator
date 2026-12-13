@@ -71,7 +71,7 @@ final class PanelContextTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function reduces_the_deepl_options_to_an_api_key_flag(): void
+    public function reduces_the_deepl_options_to_an_apiKey_flag(): void
     {
         self::bootApp([
             'options' => [

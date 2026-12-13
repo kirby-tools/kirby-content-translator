@@ -33,7 +33,7 @@ final class StrategyResolutionTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function throws_naming_the_copilot_api_key_option_when_the_strategy_string_is_ai(): void
+    public function throws_naming_the_copilot_apiKey_option_when_the_strategy_string_is_ai(): void
     {
         if (!class_exists(CopilotClient::class)) {
             $this->markTestSkipped('kirby-copilot is not installed in this dev tree');
@@ -73,7 +73,7 @@ final class StrategyResolutionTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function unknown_strategy_string_throws_logic_exception(): void
+    public function unknown_strategy_string_throws_LogicException(): void
     {
         self::bootApp([
             'options' => [
@@ -88,7 +88,7 @@ final class StrategyResolutionTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function callable_array_strategy_throws_logic_exception(): void
+    public function callable_array_strategy_throws_LogicException(): void
     {
         self::bootApp([
             'options' => [
@@ -123,7 +123,7 @@ final class StrategyResolutionTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function resolve_strategy_name_throws_on_a_leftover_translateFn_option(): void
+    public function resolveStrategyName_throws_on_a_leftover_translateFn_option(): void
     {
         self::bootApp([
             'options' => [

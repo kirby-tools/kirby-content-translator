@@ -122,7 +122,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_throws_for_unsupported_target_language(): void
+    public function translateMany_throws_for_unsupported_target_language(): void
     {
         $this->appWithDeepLConfig();
 
@@ -135,7 +135,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_sends_the_resolved_target_language(): void
+    public function translateMany_sends_the_resolved_target_language(): void
     {
         $this->appWithDeepLConfig(
             languages: [
@@ -231,7 +231,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_normalizes_source_language(): void
+    public function translateMany_normalizes_source_language(): void
     {
         $this->appWithDeepLConfig();
 
@@ -250,7 +250,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_omits_tag_handling_for_text_without_markup(): void
+    public function translateMany_omits_tag_handling_for_text_without_markup(): void
     {
         $this->appWithDeepLConfig();
 
@@ -265,7 +265,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_omits_tag_handling_for_text_whose_only_markup_is_a_placeholder(): void
+    public function translateMany_omits_tag_handling_for_text_whose_only_markup_is_a_placeholder(): void
     {
         $this->appWithDeepLConfig();
 
@@ -290,7 +290,7 @@ final class DeepLClientTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('markupTexts')]
-    public function translate_many_keeps_tag_handling_for_text_with_markup(string $text): void
+    public function translateMany_keeps_tag_handling_for_text_with_markup(string $text): void
     {
         $this->appWithDeepLConfig();
 
@@ -303,7 +303,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_sends_markup_and_plain_text_as_separate_requests(): void
+    public function translateMany_sends_markup_and_plain_text_as_separate_requests(): void
     {
         $this->appWithDeepLConfig();
 
@@ -327,7 +327,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_sends_a_mixed_batch_in_one_request_when_tag_handling_is_configured(): void
+    public function translateMany_sends_a_mixed_batch_in_one_request_when_tag_handling_is_configured(): void
     {
         $this->appWithDeepLConfig(requestOptions: ['tag_handling' => 'html']);
 
@@ -355,7 +355,7 @@ final class DeepLClientTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('tagHandlingDependentOptions')]
-    public function translate_many_strips_tag_handling_dependent_options_from_a_plain_request(string $option, mixed $value): void
+    public function translateMany_strips_tag_handling_dependent_options_from_a_plain_request(string $option, mixed $value): void
     {
         $this->appWithDeepLConfig(requestOptions: [$option => $value]);
 
@@ -373,7 +373,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_forces_html_tag_handling_for_no_translate_spans(): void
+    public function translateMany_forces_html_tag_handling_for_no_translate_spans(): void
     {
         $this->appWithDeepLConfig(requestOptions: ['tag_handling' => 'xml']);
 
@@ -388,7 +388,7 @@ final class DeepLClientTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_many_partitions_by_markup_before_chunking(): void
+    public function translateMany_partitions_by_markup_before_chunking(): void
     {
         $this->appWithDeepLConfig();
 
@@ -430,7 +430,7 @@ final class DeepLClientTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('incompleteResponseBodies')]
-    public function translate_many_throws_when_the_response_is_incomplete(array $body): void
+    public function translateMany_throws_when_the_response_is_incomplete(array $body): void
     {
         $this->appWithDeepLConfig();
 

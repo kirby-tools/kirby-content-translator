@@ -535,14 +535,14 @@ final class TranslatorTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('sourceLanguageVariants')]
-    public function translate_text_passes_source_language_to_the_strategy(string|null $sourceLanguage, string $prefix): void
+    public function translateText_passes_sourceLanguage_to_the_strategy(string|null $sourceLanguage, string $prefix): void
     {
         $this->appWithStrategy();
         $this->assertSame("{$prefix}hello", Translator::translateText('hello', 'de', $sourceLanguage));
     }
 
     #[Test]
-    public function copy_content_from_the_default_language_writes_the_title_and_only_the_eligible_fields(): void
+    public function copyContent_from_the_default_language_writes_the_title_and_only_the_eligible_fields(): void
     {
         $app = self::bootApp([
             'languages' => self::threeLanguages(),
@@ -588,7 +588,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function copy_content_keeps_a_field_the_blueprint_view_button_excludes(): void
+    public function copyContent_keeps_a_field_the_blueprint_view_button_excludes(): void
     {
         $app = self::bootApp([
             'languages' => self::threeLanguages(),
@@ -624,7 +624,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function copy_content_from_non_default_language_copies_content(): void
+    public function copyContent_from_non_default_language_copies_content(): void
     {
         $app = $this->appWithScalarFieldPage();
         $page = $app->page('home');
@@ -643,7 +643,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_content_throws_LockedContentException_while_another_user_edits_the_page(): void
+    public function translateContent_throws_LockedContentException_while_another_user_edits_the_page(): void
     {
         $app = $this->appWithColleague();
         self::editAsColleague($app);
@@ -660,7 +660,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_content_throws_LockedContentException_when_another_user_starts_editing_during_the_strategy_call(): void
+    public function translateContent_throws_LockedContentException_when_another_user_starts_editing_during_the_strategy_call(): void
     {
         $app = $this->appWithColleague();
         $strategy = new class ($app) implements Strategy {
@@ -686,7 +686,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_content_writes_while_the_current_user_has_unsaved_changes(): void
+    public function translateContent_writes_while_the_current_user_has_unsaved_changes(): void
     {
         $app = $this->appWithColleague();
         self::editAsColleague($app);
@@ -699,7 +699,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function copy_content_writes_while_the_current_user_has_unsaved_changes(): void
+    public function copyContent_writes_while_the_current_user_has_unsaved_changes(): void
     {
         $app = $this->appWithColleague();
         self::editAsColleague($app);
@@ -712,7 +712,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function copy_content_of_a_file_throws_LockedContentException_while_another_user_edits_it(): void
+    public function copyContent_of_a_file_throws_LockedContentException_while_another_user_edits_it(): void
     {
         $app = $this->appWithColleague();
         self::editAsColleague($app);
@@ -728,7 +728,7 @@ final class TranslatorTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('sourceLanguageVariants')]
-    public function translate_content_passes_source_language_to_the_strategy(string|null $sourceLanguage, string $prefix): void
+    public function translateContent_passes_sourceLanguage_to_the_strategy(string|null $sourceLanguage, string $prefix): void
     {
         $app = $this->appWithScalarFieldPage();
         $page = $app->page('home');
@@ -743,7 +743,7 @@ final class TranslatorTest extends ApiRouteTestCase
 
     #[Test]
     #[DataProvider('sourceLanguageVariants')]
-    public function translate_title_passes_source_language_to_the_strategy(string|null $sourceLanguage, string $prefix): void
+    public function translateTitle_passes_sourceLanguage_to_the_strategy(string|null $sourceLanguage, string $prefix): void
     {
         $app = $this->appWithScalarFieldPage();
         $page = $app->page('home');
@@ -754,7 +754,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_title_keeps_the_target_title_when_the_translation_is_rejected(): void
+    public function translateTitle_keeps_the_target_title_when_the_translation_is_rejected(): void
     {
         $titleChanges = [];
         $app = self::bootApp([
@@ -787,7 +787,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_title_throws_LockedContentException_while_another_user_edits_a_different_language(): void
+    public function translateTitle_throws_LockedContentException_while_another_user_edits_a_different_language(): void
     {
         $app = $this->appWithColleague();
         self::editAsColleague($app);
@@ -798,7 +798,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_title_throws_LockedContentException_when_another_user_starts_editing_during_the_strategy_call(): void
+    public function translateTitle_throws_LockedContentException_when_another_user_starts_editing_during_the_strategy_call(): void
     {
         $app = $this->appWithColleague(self::colleagueEditingStrategy());
 
@@ -812,7 +812,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_slug_keeps_the_target_slug_when_the_translation_is_rejected(): void
+    public function translateSlug_keeps_the_target_slug_when_the_translation_is_rejected(): void
     {
         $slugChanges = [];
         $app = self::bootApp([
@@ -844,7 +844,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_slug_builds_the_slug_with_the_rules_of_the_language_it_writes(): void
+    public function translateSlug_builds_the_slug_with_the_rules_of_the_language_it_writes(): void
     {
         $app = self::bootApp([
             'languages' => self::threeLanguages(),
@@ -870,7 +870,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_slug_translates_the_slug_of_a_regular_page(): void
+    public function translateSlug_translates_the_slug_of_a_regular_page(): void
     {
         $app = $this->appWithScalarFieldPage();
         $page = $app->page('about');
@@ -896,7 +896,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_content_returns_the_counts_and_rejections(): void
+    public function translateContent_returns_the_counts_and_rejections(): void
     {
         $app = $this->appWithScalarFieldPage();
         $page = $app->page('home');
@@ -978,7 +978,7 @@ final class TranslatorTest extends ApiRouteTestCase
     #[Test]
     #[TestWith(['blocks'])]
     #[TestWith(['layout'])]
-    public function translate_content_throws_LogicException_for_a_field_that_holds_no_json(string $fieldType): void
+    public function translateContent_throws_LogicException_for_a_field_that_holds_no_json(string $fieldType): void
     {
         $app = $this->appWithBodyPage($fieldType);
         $strategy = self::recordingStrategy();
@@ -995,7 +995,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function respects_include_fields_filter(): void
+    public function respects_includeFields_filter(): void
     {
         $app = $this->appWithFilterableFieldsPage();
         $page = $app->page('home');
@@ -1073,7 +1073,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_texts_sends_only_translatable_entries(): void
+    public function translateTexts_sends_only_translatable_entries(): void
     {
         $this->appWithStrategy();
         $strategy = self::recordingStrategy();
@@ -1098,7 +1098,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function fires_translate_warning_hook_on_placeholder_mismatch(): void
+    public function fires_translate_warning_hook_on_PlaceholderMismatch(): void
     {
         $warnings = [];
         self::bootApp([
@@ -1139,7 +1139,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_batch_rejects_a_translation_that_repeats_one_placeholder_in_place_of_another(): void
+    public function translateBatch_rejects_a_translation_that_repeats_one_placeholder_in_place_of_another(): void
     {
         $this->appWithStrategy();
 
@@ -1154,7 +1154,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_batch_omits_an_untranslatable_text_from_rejections(): void
+    public function translateBatch_omits_an_untranslatable_text_from_rejections(): void
     {
         $this->appWithStrategy();
 
@@ -1180,7 +1180,7 @@ final class TranslatorTest extends ApiRouteTestCase
      */
     #[Test]
     #[DataProvider('rejectionCases')]
-    public function translate_batch_names_the_rejection_reason(string $sourceText, string|int|null $translation, string $reason): void
+    public function translateBatch_names_the_rejection_reason(string $sourceText, string|int|null $translation, string $reason): void
     {
         $this->appWithStrategy();
 
@@ -1200,7 +1200,7 @@ final class TranslatorTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function translate_batch_reports_a_unit_the_strategy_left_unanswered(): void
+    public function translateBatch_reports_a_unit_the_strategy_left_unanswered(): void
     {
         $this->appWithStrategy();
 

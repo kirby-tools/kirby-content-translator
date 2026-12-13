@@ -77,7 +77,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function prefers_constructor_system_prompt_over_config(): void
+    public function prefers_constructor_systemPrompt_over_config(): void
     {
         self::bootApp([
             'options' => [
