@@ -8,7 +8,6 @@ use JohannSchopplich\ContentTranslator\Translation\TranslationRejection;
 use JohannSchopplich\ContentTranslator\TranslationCoverage;
 use JohannSchopplich\ContentTranslator\Translator;
 use JohannSchopplich\KirbyTools\FieldResolver;
-use JohannSchopplich\KirbyTools\ModelResolver;
 use JohannSchopplich\Licensing\LicensePanel;
 use JohannSchopplich\Licensing\Licenses;
 use Kirby\Cms\App;
@@ -39,10 +38,9 @@ return [
             'pattern' => '__content-translator__/model-fields',
             'method' => 'GET',
             'action' => function () use ($kirby) {
-                $id = $kirby->request()->query()->get('id');
-                $model = ModelResolver::resolveFromId($id);
+                $path = (string)$kirby->request()->query()->get('path');
 
-                return FieldResolver::resolveModelFields($model);
+                return FieldResolver::resolveModelFields(Find::parent($path));
             }
         ],
         [

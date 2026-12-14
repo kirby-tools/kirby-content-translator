@@ -3,7 +3,6 @@ import type { PropType } from "vue";
 import type { PluginContextResponse, TranslatorOptions } from "../../types";
 import { isKirby5, usePanel } from "kirbyuse";
 import { useTranslationActions } from "../../composables/actions";
-import { useModel } from "../../composables/model";
 import {
   useContentTranslator,
   useTranslationState,
@@ -36,7 +35,6 @@ const props = defineProps({
 });
 
 const panel = usePanel();
-const { getModelData } = useModel();
 const { isTranslating } = useTranslationState();
 
 const defaultLanguage = panel.languages.find((language) => language.default)!;
@@ -64,12 +62,9 @@ const initializationPromise = props.initializeOnce(async () => {
     }
   });
 
-  // Lazily fetch required view data (same as `computed` section methods).
-  const defaultLanguageData = await getModelData(panel.view.path);
-
   fields.value = await panel.api.get(
     MODEL_FIELDS_API_ROUTE,
-    { id: defaultLanguageData.id ?? "site" },
+    { path: panel.view.path },
     undefined,
     // Avoid showing Panel loading indicator.
     true,
