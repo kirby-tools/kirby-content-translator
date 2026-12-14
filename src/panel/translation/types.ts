@@ -19,7 +19,7 @@ export interface CollectedTranslation {
 
 export interface CollectorResult {
   translations: CollectedTranslation[]
-  /** Post-translation callbacks (e.g., YAML serialization). */
+  /** Post-translation callbacks (e.g., restoring the KirbyTags of a split text). */
   finalizers: (() => void)[]
 }
 
