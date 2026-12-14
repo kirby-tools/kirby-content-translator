@@ -180,11 +180,12 @@ return [
                 }
 
                 $pagesQuery = is_array($coverageConfig) ? ($coverageConfig['pages'] ?? null) : null;
-                $pages = ($pagesQuery && is_callable($pagesQuery))
-                    ? $pagesQuery()
-                    : $kirby->site()->index();
 
-                $coverage = new TranslationCoverage($pages);
+                $coverage = new TranslationCoverage(
+                    fn () => ($pagesQuery && is_callable($pagesQuery))
+                        ? $pagesQuery()
+                        : $kirby->site()->index()
+                );
                 $parent = $kirby->request()->get('parent');
 
                 if ($parent !== null) {

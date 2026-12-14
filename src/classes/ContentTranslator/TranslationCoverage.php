@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace JohannSchopplich\ContentTranslator;
 
+use Closure;
 use JohannSchopplich\KirbyTools\FieldResolver;
 use Kirby\Cms\App;
 use Kirby\Cms\Language;
@@ -26,10 +27,11 @@ final class TranslationCoverage
     private array $eligibleKeysByBlueprint = [];
 
     /**
+     * @param Pages|Closure(): Pages $pages A closure defers building the pages until the tree index is rebuilt
      * @throws LogicException When called on a single-language Kirby installation
      */
     public function __construct(
-        private readonly Pages $pages,
+        private readonly Pages|Closure $pages,
         array $options = []
     ) {
         $this->kirby = App::instance();
@@ -158,7 +160,9 @@ final class TranslationCoverage
                     ];
                 }
 
-                foreach ($this->pages as $page) {
+                $pages = $this->pages instanceof Closure ? ($this->pages)() : $this->pages;
+
+                foreach ($pages as $page) {
                     $pageCoverage = $this->pageCoverage($page);
 
                     if ($pageCoverage === []) {
