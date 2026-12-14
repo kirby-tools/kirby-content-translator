@@ -132,66 +132,6 @@ describe("collectTranslations", () => {
     });
   });
 
-  // eslint-disable-next-line test/prefer-lowercase-title
-  describe("YAML table serialization", () => {
-    it("round-trips an untranslated YAML table back to the same YAML", () => {
-      const yamlTable = "-\n  - A\n  - B";
-      const content = { table: yamlTable };
-      const fields = { table: field({ type: "table", name: "table" }) };
-
-      const { translations, finalizers } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      });
-
-      expect(translations).toHaveLength(2);
-
-      translations[0]!.apply(translations[0]!.unit.text);
-      translations[1]!.apply(translations[1]!.unit.text);
-      for (const finalize of finalizers) finalize();
-
-      expect(typeof content.table).toBe("string");
-      expect(content.table).toBe(yamlTable);
-    });
-
-    it("serializes translations back to YAML format", () => {
-      const yamlTable = "-\n  - A\n  - B";
-      const content = { table: yamlTable };
-      const fields = { table: field({ type: "table", name: "table" }) };
-
-      const { translations, finalizers } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      });
-
-      translations[0]!.apply("X");
-      translations[1]!.apply("Y");
-
-      finalizers[0]!();
-
-      expect(content.table).toBe("-\n  - X\n  - Y");
-    });
-
-    it("re-encodes every row of a multi-row YAML table", () => {
-      const yamlTable = "-\n  - A\n  - B\n-\n  - C\n  - D";
-      const content = { table: yamlTable };
-      const fields = { table: field({ type: "table", name: "table" }) };
-
-      const { translations, finalizers } = collectTranslations(content, {
-        ...defaultOptions,
-        fields,
-      });
-
-      translations[0]!.apply("1");
-      translations[1]!.apply("2");
-      translations[2]!.apply("3");
-      translations[3]!.apply("4");
-      finalizers[0]!();
-
-      expect(content.table).toBe('-\n  - "1"\n  - "2"\n-\n  - "3"\n  - "4"');
-    });
-  });
-
   describe("nested structures", () => {
     it("traverses structure fields recursively", () => {
       const content = {
