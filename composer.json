@@ -30,7 +30,7 @@
     "getkirby/cms": "^6.0",
     "phpunit/phpunit": "^13",
     "vlucas/phpdotenv": "^5",
-    "getkirby/cli": "^1",
+    "getkirby/cli": "^2",
     "medienbaecker/kirby-modules": "^6.0"
   },
   "conflict": {
