@@ -30,6 +30,7 @@ use Kirby\Content\LockedContentException;
 use Kirby\Exception\AuthException;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\LogicException;
+use Kirby\Exception\NotFoundException;
 use Kirby\Toolkit\Str;
 
 final class Translator
@@ -261,6 +262,11 @@ final class Translator
         if ($translatedSlug !== null) {
             $this->writeUnlocked(function () use ($translatedSlug, $contentLanguageCode) {
                 $language = $this->kirby->language($contentLanguageCode);
+
+                // TODO: Drop K4 compat in v4 – remove the guard once Kirby 5 is the floor; Kirby 4 renames the page folder for an unknown code.
+                if ($language === null && $this->kirby->multilang()) {
+                    throw new NotFoundException('Invalid language: ' . $contentLanguageCode);
+                }
 
                 $this->model = $this->model->changeSlug(
                     $language !== null ? self::slug($translatedSlug, $language) : $translatedSlug,
