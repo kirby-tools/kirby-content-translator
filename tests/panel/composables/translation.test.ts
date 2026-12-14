@@ -522,6 +522,23 @@ describe("useContentTranslator", () => {
       );
     });
 
+    it("translates the site's title from props.model on Kirby 4", async () => {
+      panel.view.path = "site";
+      panel.view.props = { model: { title: "Kirby Tools" } };
+      const translator = await createContentTranslator({
+        title: true,
+        fields: { text: field({ type: "text", name: "text" }) },
+      });
+
+      await translator.translateModelContent("site", SECONDARY_LANGUAGE);
+
+      expect(panel.api.patch).toHaveBeenCalledWith(
+        "site/title",
+        { title: "Kirby Tools (translated)" },
+        { headers: { "x-language": "fr" } },
+      );
+    });
+
     it("requests no translation and writes nothing when the editor opens another view before the translation starts", async () => {
       panel.view.path = "pages/other";
       const translator = await createContentTranslator({

@@ -321,7 +321,9 @@ export function useContentTranslator() {
     }
 
     // On the site view, `panel.view.title` can be the blueprint's title.
-    const title: string | undefined = panel.view.props.title || undefined;
+    // TODO: Drop K4 compat in v4 – remove the `model.title` fallback once Kirby 5 is the floor.
+    const title: string | undefined =
+      panel.view.props.title || panel.view.props.model?.title || undefined;
     panel.view.isLoading = true;
     isTranslating.value = true;
 
