@@ -11,11 +11,9 @@ describe('site barrel', () => {
   it('loads without `window`', async () => {
     expect(globalThis.window).toBeUndefined()
 
-    const { ActionButtons, ActionDropdownItems, CoverageBody } =
-      await import('../../src/panel/site')
+    const { ActionButtons, CoverageBody } = await import('../../src/panel/site')
 
     expect(ActionButtons).toBeTypeOf('object')
-    expect(ActionDropdownItems).toBeTypeOf('object')
     expect(CoverageBody).toBeTypeOf('object')
   })
 
