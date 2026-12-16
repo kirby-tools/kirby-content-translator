@@ -4,6 +4,7 @@ export { default as ActionDropdownItems } from './components/Ui/ActionDropdownIt
 export { default as CoverageBody } from './components/Ui/CoverageBody.vue'
 export { default as FieldBody } from './components/Ui/FieldBody.vue'
 export { default as ViewButtonBody } from './components/Ui/ViewButtonBody.vue'
+export { icons } from './config/icons'
 export type * from './types'
 export * from './utils/actions'
 export * from './utils/coverage-labels'
