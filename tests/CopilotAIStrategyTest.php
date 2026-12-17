@@ -68,6 +68,16 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         );
     }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function answer(int $count): array
+    {
+        $keys = array_map(static fn (int $number): string => "text{$number}", range(1, $count));
+
+        return array_fill_keys($keys, 'X');
+    }
+
     private static function options(): ExecutionOptions
     {
         return new ExecutionOptions(
@@ -86,7 +96,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         ]);
 
         $captured = [];
-        $client = $this->client([['translations' => ['Hallo']]], $captured);
+        $client = $this->client([['text1' => 'Hallo']], $captured);
         $strategy = new CopilotAIStrategy(client: $client, systemPrompt: 'from ctor');
 
         $strategy->execute(
@@ -107,7 +117,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         ]);
 
         $captured = [];
-        $client = $this->client([['translations' => ['Hallo']]], $captured);
+        $client = $this->client([['text1' => 'Hallo']], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $strategy->execute(
@@ -124,7 +134,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         self::bootApp();
 
         $captured = [];
-        $client = $this->client([['translations' => ['Hallo']]], $captured);
+        $client = $this->client([['text1' => 'Hallo']], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $strategy->execute(
@@ -140,7 +150,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     {
         self::bootApp();
         $captured = [];
-        $client = $this->client([['translations' => ['Hallo', 'Welt']]], $captured);
+        $client = $this->client([['text1' => 'Hallo', 'text2' => 'Welt']], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $result = $strategy->execute(
@@ -155,14 +165,42 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     }
 
     #[Test]
+    public function hands_each_text_to_the_model_under_its_own_key_with_its_field_and_both_locales(): void
+    {
+        self::bootApp();
+        $captured = [];
+        $client = $this->client([['text1' => 'Réserver', 'text2' => 'Livres']], $captured);
+
+        (new CopilotAIStrategy(client: $client))->execute(
+            units: [new TranslationUnit('Book', 'cta.button'), new TranslationUnit('Books')],
+            options: new ExecutionOptions(
+                targetLanguage: new TranslationLanguage('fr', 'Français', 'fr_CA.utf-8'),
+                sourceLanguage: new TranslationLanguage('en', 'English'),
+            ),
+        );
+
+        [$request, $texts] = explode("\n\n", $captured[0]['messages'][1]['content']);
+
+        $this->assertStringContainsString('from English (en) to Français (fr_CA)', $request);
+        $this->assertSame(
+            [
+                'text1' => ['field' => 'cta.button', 'text' => 'Book'],
+                'text2' => ['text' => 'Books'],
+            ],
+            json_decode($texts, associative: true),
+        );
+        $this->assertSame(['text1', 'text2'], $captured[0]['schema']['required']);
+    }
+
+    #[Test]
     public function chunks_input_when_unit_count_exceeds_batch_size(): void
     {
         self::bootApp();
         $captured = [];
         $client = $this->client(
             [
-                ['translations' => array_fill(0, 50, 'X')],
-                ['translations' => ['X']],
+                self::answer(50),
+                ['text1' => 'X'],
             ],
             $captured,
         );
@@ -186,8 +224,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         $captured = [];
         $client = $this->client(
             [
-                ['translations' => ['A']],
-                ['translations' => ['B']],
+                ['text1' => 'A'],
+                ['text1' => 'B'],
             ],
             $captured,
         );
@@ -211,7 +249,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     {
         self::bootApp();
         $captured = [];
-        $client = $this->client([['translations' => ['', 'Hallo']]], $captured);
+        $client = $this->client([['text1' => '', 'text2' => 'Hallo']], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $result = $strategy->execute(
@@ -242,7 +280,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         ]);
 
         $captured = [];
-        $client = $this->client([['translations' => array_fill(0, 50, 'X')]], $captured);
+        $client = $this->client([self::answer(50)], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $units = [];
@@ -259,36 +297,33 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function fires_translate_warning_hook_with_ResponseLengthMismatch_for_a_short_response(): void
+    public function fires_translate_warning_hook_with_MissingTranslation_for_the_text_an_answer_lacks(): void
     {
-        $reasons = [];
+        $warnings = [];
         self::bootApp([
             'hooks' => [
-                'content-translator.translate:warning' => function ($unit, $reason) use (&$reasons) {
-                    $reasons[] = $reason;
+                'content-translator.translate:warning' => function ($unit, $reason) use (&$warnings) {
+                    $warnings[$unit->fieldKey] = $reason;
                 },
             ],
         ]);
 
-        $strategy = new CopilotAIStrategy(client: $this->client([['translations' => ['Hallo']]]));
+        $strategy = new CopilotAIStrategy(client: $this->client([['text2' => 'Welt']]));
 
-        try {
-            $strategy->execute(
-                units: [new TranslationUnit('Hello', 'a'), new TranslationUnit('World', 'b')],
-                options: self::options(),
-            );
-            $this->fail('Expected TranslationException');
-        } catch (TranslationException) {
-        }
+        $result = $strategy->execute(
+            units: [new TranslationUnit('Hello', 'a'), new TranslationUnit('World', 'b')],
+            options: self::options(),
+        );
 
-        $this->assertSame([TranslationRejectionReason::ResponseLengthMismatch, TranslationRejectionReason::ResponseLengthMismatch], $reasons);
+        $this->assertSame([null, 'Welt'], $result);
+        $this->assertSame(['a' => TranslationRejectionReason::MissingTranslation], $warnings);
     }
 
     #[Test]
     public function throws_empty_translation_as_message_when_every_translation_is_blank(): void
     {
         self::bootApp();
-        $client = $this->client([['translations' => ['', '']]]);
+        $client = $this->client([['text1' => '', 'text2' => '']]);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $this->expectException(TranslationException::class);
@@ -305,7 +340,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     {
         self::bootApp();
         $captured = [];
-        $client = $this->client([['translations' => array_fill(0, 50, 'X')]], $captured);
+        $client = $this->client([self::answer(50)], $captured);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $units = [];

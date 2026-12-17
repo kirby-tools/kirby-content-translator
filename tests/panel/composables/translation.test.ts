@@ -404,7 +404,7 @@ describe('useContentTranslator', () => {
 
   describe('single-language translation', () => {
     it('translates the host and its cascade through Kirby Copilot with the strategy ai', async () => {
-      const streamText = vi.fn(async () => ({ output: { translations: ['Bonjour'] } }))
+      const streamText = vi.fn(async () => ({ output: { text1: 'Bonjour' } }))
       Object.assign(panel.plugins.thirdParty, { copilot: { ...copilotWith(), streamText } })
       cascadeIntroPage()
       const translator = await createContentTranslator({

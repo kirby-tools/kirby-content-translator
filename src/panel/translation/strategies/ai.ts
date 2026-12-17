@@ -1,5 +1,6 @@
 import type {
   TranslationExecutionOptions,
+  TranslationLanguage,
   TranslationOutcome,
   TranslationStrategy,
   TranslationUnit,
@@ -49,13 +50,13 @@ export class AIStrategy implements TranslationStrategy {
 
     for (const chunk of chunks) {
       try {
-        const schema = z.strictObject({
-          translations: z.array(z.string()).check(z.length(chunk.length)),
-        })
+        const schema = z.strictObject(
+          Object.fromEntries(chunk.map((_, index) => [textKey(index), z.string()])),
+        )
 
         const { output: finalOutput } = await streamText({
           userPrompt: buildTranslationPrompt(
-            chunk.map(({ unit }) => unit.text),
+            chunk.map(({ unit }) => unit),
             options,
           ),
           systemPrompt: this.systemPrompt?.trim(),
@@ -66,9 +67,9 @@ export class AIStrategy implements TranslationStrategy {
         hasProviderAnswer = true
 
         for (const [i, { originalIndex }] of chunk.entries()) {
-          const translation = result?.translations?.[i]
-          if (typeof translation !== 'string') {
-            lastReason = 'non-string translation'
+          const translation = result?.[textKey(i)]
+          if (translation === undefined) {
+            lastReason = 'missing translation'
             outcomes[originalIndex] = { reason: lastReason }
             continue
           }
@@ -111,18 +112,38 @@ export class AIStrategy implements TranslationStrategy {
   }
 }
 
-function buildTranslationPrompt(texts: string[], options: TranslationExecutionOptions) {
-  const { sourceLanguage, targetLanguage } = options
-  const sourceName = sourceLanguage?.name ?? 'the source language'
-  const targetName = targetLanguage.name
+/**
+ * Each text gets a key of its own rather than a place in a list: Claude
+ * writes an object's string values as plain text but a list as JSON, which it
+ * sometimes closes wrongly.
+ */
+function textKey(index: number) {
+  return `text${index + 1}`
+}
 
-  const payload = JSON.stringify({
-    sourceLanguage: sourceName,
-    targetLanguage: targetName,
-    texts,
-  })
+function buildTranslationPrompt(
+  units: TranslationUnit[],
+  { sourceLanguage, targetLanguage }: TranslationExecutionOptions,
+) {
+  const texts = Object.fromEntries(
+    units.map(({ fieldKey, text }, index) => [textKey(index), { field: fieldKey, text }]),
+  )
 
-  return `Translate each string in the \`texts\` array from ${sourceName} to ${targetName}.\n\n${payload}`
+  return `Translate each \`text\` from ${describeLanguage(sourceLanguage)} to ${describeLanguage(targetLanguage)}. \`field\` names the field it comes from.\n\n${JSON.stringify(texts)}`
+}
+
+/** "Deutsch" alone may be German as written in Germany, Austria, or Switzerland. */
+function describeLanguage(language: TranslationLanguage | undefined) {
+  if (!language) return 'the source language'
+
+  // Keyed by server-dependent constants, so `LC_ALL` can't be told from a
+  // category in another language, such as `LC_NUMERIC` set to `en_US`.
+  const locale =
+    Object.values(language.locale ?? {}).find((value) => value.startsWith(`${language.code}_`)) ??
+    language.code
+
+  // Drops the encoding: `de_CH.utf-8`
+  return `${language.name} (${locale.replace(/\.[^@]*/, '')})`
 }
 
 function chunkUnitsWithIndices<T extends TranslationUnit>(

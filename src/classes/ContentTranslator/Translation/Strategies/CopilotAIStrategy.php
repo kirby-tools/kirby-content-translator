@@ -7,6 +7,7 @@ namespace JohannSchopplich\ContentTranslator\Translation\Strategies;
 use JohannSchopplich\ContentTranslator\Translation\Exception\TranslationException;
 use JohannSchopplich\ContentTranslator\Translation\ExecutionOptions;
 use JohannSchopplich\ContentTranslator\Translation\Strategy;
+use JohannSchopplich\ContentTranslator\Translation\TranslationLanguage;
 use JohannSchopplich\ContentTranslator\Translation\TranslationRejectionReason;
 use JohannSchopplich\ContentTranslator\Translation\TranslationUnit;
 use JohannSchopplich\ContentTranslator\Translation\UntranslatableText;
@@ -73,16 +74,15 @@ final readonly class CopilotAIStrategy implements Strategy
         $lastReason = null;
 
         foreach ($this->chunk($units) as $chunk) {
-            $texts = array_map(static fn (array $entry): string => $entry[1]->text, $chunk);
-            $prompt = $this->buildPrompt($texts, $options);
+            $texts = self::keyedTexts($chunk);
 
             try {
                 $response = $client->generateObject(
                     messages: [
                         ['role' => 'system', 'content' => $this->systemPrompt()],
-                        ['role' => 'user', 'content' => $prompt],
+                        ['role' => 'user', 'content' => self::buildPrompt($texts, $options)],
                     ],
-                    schema: self::translationSchema(count($chunk)),
+                    schema: self::translationSchema(array_keys($texts)),
                 );
             } catch (Throwable $error) {
                 $lastReason = $error->getMessage();
@@ -92,17 +92,15 @@ final readonly class CopilotAIStrategy implements Strategy
                 continue;
             }
 
-            $translations = $response['translations'] ?? [];
-            if (!is_array($translations) || count($translations) !== count($chunk)) {
-                $lastReason = TranslationRejectionReason::ResponseLengthMismatch->value;
-                foreach ($chunk as [, $unit]) {
-                    self::warn($unit, TranslationRejectionReason::ResponseLengthMismatch, null);
-                }
-                continue;
-            }
+            foreach (array_keys($texts) as $chunkIndex => $key) {
+                [$index, $unit] = $chunk[$chunkIndex];
+                $translation = $response[$key] ?? null;
 
-            foreach ($chunk as $chunkIndex => [$index, $unit]) {
-                $translation = $translations[$chunkIndex];
+                if ($translation === null) {
+                    $lastReason = TranslationRejectionReason::MissingTranslation->value;
+                    self::warn($unit, TranslationRejectionReason::MissingTranslation, null);
+                    continue;
+                }
 
                 if (!is_string($translation)) {
                     $lastReason = TranslationRejectionReason::NonStringTranslation->value;
@@ -199,41 +197,65 @@ final readonly class CopilotAIStrategy implements Strategy
     }
 
     /**
-     * @param list<string> $texts
+     * Each text gets a key of its own rather than a place in a list: Claude
+     * writes an object's string values as plain text but a list as JSON, which
+     * it sometimes closes wrongly.
+     *
+     * @param list<array{int, TranslationUnit}> $chunk
+     * @return array<string, array{field?: string, text: string}>
      */
-    private function buildPrompt(array $texts, ExecutionOptions $options): string
+    private static function keyedTexts(array $chunk): array
     {
-        $targetName = $options->targetLanguage->name;
-        $sourceName = $options->sourceLanguage?->name ?? 'the source language';
+        $texts = [];
 
-        $json = json_encode(
-            [
-                'sourceLanguage' => $sourceName,
-                'targetLanguage' => $targetName,
-                'texts' => array_values($texts),
-            ],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
-        );
+        foreach ($chunk as $chunkIndex => [, $unit]) {
+            $texts['text' . ($chunkIndex + 1)] = [
+                ...($unit->fieldKey !== null ? ['field' => $unit->fieldKey] : []),
+                'text' => $unit->text,
+            ];
+        }
 
-        return "Translate each string in the `texts` array from {$sourceName} to {$targetName}.\n\n{$json}";
+        return $texts;
     }
 
     /**
+     * @param array<string, array{field?: string, text: string}> $texts
+     */
+    private static function buildPrompt(array $texts, ExecutionOptions $options): string
+    {
+        $source = self::describeLanguage($options->sourceLanguage);
+        $target = self::describeLanguage($options->targetLanguage);
+        $json = json_encode(
+            $texts,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
+
+        return "Translate each `text` from {$source} to {$target}. `field` names the field it comes from.\n\n{$json}";
+    }
+
+    /** "Deutsch" alone may be German as written in Germany, Austria, or Switzerland. */
+    private static function describeLanguage(TranslationLanguage|null $language): string
+    {
+        if ($language === null) {
+            return 'the source language';
+        }
+
+        // Drops the encoding: `de_CH.utf-8`
+        $locale = preg_replace('/\.[^@]*/', '', $language->locale ?? $language->code);
+
+        return "{$language->name} ({$locale})";
+    }
+
+    /**
+     * @param list<string> $keys
      * @return array<string, mixed>
      */
-    private static function translationSchema(int $count): array
+    private static function translationSchema(array $keys): array
     {
         return [
             'type' => 'object',
-            'properties' => [
-                'translations' => [
-                    'type' => 'array',
-                    'minItems' => $count,
-                    'maxItems' => $count,
-                    'items' => ['type' => 'string'],
-                ],
-            ],
-            'required' => ['translations'],
+            'properties' => array_fill_keys($keys, ['type' => 'string']),
+            'required' => $keys,
             'additionalProperties' => false,
         ];
     }

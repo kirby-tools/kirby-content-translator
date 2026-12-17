@@ -10,7 +10,6 @@ enum TranslationRejectionReason: string
     case NonStringTranslation = 'non-string translation';
     case EmptyTranslation = 'empty translation';
     case PlaceholderMismatch = 'placeholder mismatch';
-    case ResponseLengthMismatch = 'response length mismatch';
     /** The hook carries the provider's exception in `previous`. */
     case ProviderError = 'provider error';
 }
