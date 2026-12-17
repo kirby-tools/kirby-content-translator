@@ -1,8 +1,8 @@
 <?php return array(
     'root' => array(
         'name' => 'johannschopplich/kirby-content-translator',
-        'pretty_version' => '4.3.1',
-        'version' => '4.3.1.0',
+        'pretty_version' => '4.4.0',
+        'version' => '4.4.0.0',
         'reference' => null,
         'type' => 'kirby-plugin',
         'install_path' => __DIR__ . '/../../',
@@ -20,8 +20,8 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-content-translator' => array(
-            'pretty_version' => '4.3.1',
-            'version' => '4.3.1.0',
+            'pretty_version' => '4.4.0',
+            'version' => '4.4.0.0',
             'reference' => null,
             'type' => 'kirby-plugin',
             'install_path' => __DIR__ . '/../../',
@@ -34,15 +34,6 @@
             'reference' => '45106f3d50da29733d33cd237c6776c5ff4f426d',
             'type' => 'library',
             'install_path' => __DIR__ . '/../johannschopplich/kirby-tools-licensing',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
-        'johannschopplich/kirby-tools-utils' => array(
-            'pretty_version' => '2.0.0',
-            'version' => '2.0.0.0',
-            'reference' => '677a5f50d5e1392fc4d69c3ee07b4120a2e11a99',
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../johannschopplich/kirby-tools-utils',
             'aliases' => array(),
             'dev_requirement' => false,
         ),

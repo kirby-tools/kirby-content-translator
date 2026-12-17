@@ -4,13 +4,12 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7
+class ComposerStaticInit79d7cc758d3370526a050c158589a31b
 {
     public static $prefixLengthsPsr4 = array (
         'K' =>
         array (
             'Kirby\\' => 6,
-            'KirbyTools\\Utils\\' => 17,
             'KirbyTools\\Licensing\\' => 21,
         ),
         'J' =>
@@ -23,10 +22,6 @@ class ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7
         'Kirby\\' =>
         array (
             0 => __DIR__ . '/..' . '/getkirby/composer-installer/src',
-        ),
-        'KirbyTools\\Utils\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src',
         ),
         'KirbyTools\\Licensing\\' =>
         array (
@@ -79,8 +74,6 @@ class ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7
         'KirbyTools\\Licensing\\LicenseValidator' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/LicenseValidator.php',
         'KirbyTools\\Licensing\\Licenses' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/Licenses.php',
         'KirbyTools\\Licensing\\PluginLicense' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-licensing/src/PluginLicense.php',
-        'KirbyTools\\Utils\\FieldNormalizer' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldNormalizer.php',
-        'KirbyTools\\Utils\\FieldResolver' => __DIR__ . '/..' . '/johannschopplich/kirby-tools-utils/src/FieldResolver.php',
         'Kirby\\ComposerInstaller\\CmsInstaller' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/CmsInstaller.php',
         'Kirby\\ComposerInstaller\\Installer' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Installer.php',
         'Kirby\\ComposerInstaller\\Plugin' => __DIR__ . '/..' . '/getkirby/composer-installer/src/ComposerInstaller/Plugin.php',
@@ -90,9 +83,9 @@ class ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit54de16e0d1596bf20f7c7abf895991b7::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$classMap;
 
         }, null, ClassLoader::class);
     }

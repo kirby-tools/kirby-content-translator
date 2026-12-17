@@ -7,7 +7,6 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Kirby\\' => array($vendorDir . '/getkirby/composer-installer/src'),
-    'KirbyTools\\Utils\\' => array($vendorDir . '/johannschopplich/kirby-tools-utils/src'),
     'KirbyTools\\Licensing\\' => array($vendorDir . '/johannschopplich/kirby-tools-licensing/src'),
     'JohannSchopplich\\' => array($baseDir . '/src/classes'),
 );
