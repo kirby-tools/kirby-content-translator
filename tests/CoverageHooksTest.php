@@ -153,19 +153,6 @@ final class CoverageHooksTest extends ApiRouteTestCase
     }
 
     #[Test]
-    public function clears_legacy_id_keyed_coverage_on_page_update(): void
-    {
-        $app = $this->appWithHomePageHavingUuid();
-        $page = $app->page('home');
-        $cache = $app->cache('johannschopplich.content-translator');
-        $cache->set(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'home', ['legacy']);
-
-        $page->update(['text' => 'Updated'], 'en');
-
-        $this->assertNull($cache->get(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . 'home'));
-    }
-
-    #[Test]
     public function flushes_plugin_cache_on_language_change(): void
     {
         $app = $this->appWithHomePage();

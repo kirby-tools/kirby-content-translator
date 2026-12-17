@@ -5,7 +5,6 @@ use Kirby\Cms\App;
 use Kirby\Cms\Event;
 use Kirby\Cms\File;
 use Kirby\Cms\Page;
-use Kirby\Uuid\ModelUuid;
 
 $forgetCoverage = function (Event $event) {
     if ($event->action() === 'render') {
@@ -17,10 +16,7 @@ $forgetCoverage = function (Event $event) {
 
     foreach ($event->arguments() as $argument) {
         if ($argument instanceof Page || $argument instanceof File) {
-            if ($uuid = ModelUuid::retrieveId($argument)) {
-                $cache->remove(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . $uuid);
-            }
-            $cache->remove(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . $argument->id());
+            $cache->remove(TranslationCoverage::MODEL_COVERAGE_CACHE_PREFIX . TranslationCoverage::cacheKey($argument));
         }
     }
 };
