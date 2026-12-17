@@ -142,7 +142,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             options: self::options(),
         );
 
-        $this->assertStringContainsString('professional translator', $captured[0]['messages'][0]['content']);
+        $this->assertStringContainsString('website that runs on Kirby CMS', $captured[0]['messages'][0]['content']);
     }
 
     #[Test]
