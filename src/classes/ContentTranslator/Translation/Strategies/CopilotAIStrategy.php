@@ -41,7 +41,7 @@ final readonly class CopilotAIStrategy implements Strategy
 
         ## Language
 
-        - **Address**: When the source language marks how it addresses the reader (German du/Sie, French tu/vous), keep that form. Keep one form in all texts.
+        - **Address**: When the source language marks how it addresses the reader (German du/Sie, French tu/vous), keep that form. English doesn't: then use German Sie, French vous, and Spanish tú, and in another language the form most company websites there use. Keep one form in all texts.
         - **Regional variant**: The locale decides spelling, vocabulary, and grammar: de_CH writes ss for ß, pt_BR and pt_PT differ in words and verb forms, zh_TW takes traditional characters.
         - **Names**: Brands, products, and people keep their names. Places and historical figures take the form the target language has for them (München → Munich).
         - **Conventions**: Use the target language's quotation marks, punctuation, and date, time, and number formats. Amounts, currencies, and units stay the same.
