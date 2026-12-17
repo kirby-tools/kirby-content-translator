@@ -1,8 +1,9 @@
-import type { KirbyFieldProps } from "kirby-types";
+import type { KirbyFieldProps, PanelLanguageInfo } from "kirby-types";
 
 export interface TranslationLanguage {
   code: string;
   name: string;
+  locale?: PanelLanguageInfo["locale"];
 }
 
 export interface TranslationUnit {

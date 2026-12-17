@@ -120,7 +120,7 @@ describe("translateContent", () => {
 
   it("translates every field through an AIStrategy in one call", async () => {
     mockStreamText.mockResolvedValueOnce({
-      output: Promise.resolve({ translations: ["Hallo", "Welt"] }),
+      output: Promise.resolve({ text1: "Hallo", text2: "Welt" }),
     });
 
     const content = { title: "Hello", subtitle: "World" };
