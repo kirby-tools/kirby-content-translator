@@ -202,17 +202,17 @@ final class Collector
                 if (!is_array($row)) {
                     continue;
                 }
-                foreach ($row as $colIndex => $cell) {
+                foreach ($row as $cellIndex => $cell) {
                     if (!is_string($cell) || trim($cell) === '') {
                         continue;
                     }
                     $this->translations[] = new CollectedTranslation(
                         unit: new TranslationUnit(
                             text: $cell,
-                            fieldKey: $fieldKey . '[' . $rowIndex . '][' . $colIndex . ']',
+                            fieldKey: $fieldKey . '[' . $rowIndex . '][' . $cellIndex . ']',
                         ),
-                        writeBack: function (string $translation) use (&$node, $key, $rowIndex, $colIndex): void {
-                            $node[$key][$rowIndex][$colIndex] = $translation;
+                        writeBack: function (string $translation) use (&$node, $key, $rowIndex, $cellIndex): void {
+                            $node[$key][$rowIndex][$cellIndex] = $translation;
                         },
                     );
                 }

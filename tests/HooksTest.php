@@ -111,11 +111,11 @@ final class HooksTest extends ApiRouteTestCase
     #[Test]
     public function after_hook_receives_additive_unit_options_and_originalText_payload(): void
     {
-        $captured = [];
+        $hookArguments = [];
 
         $app = $this->appWithHomePage([
-            'content-translator.translate:after' => function ($text, $originalText, $unit, $options) use (&$captured) {
-                $captured = [
+            'content-translator.translate:after' => function ($text, $originalText, $unit, $options) use (&$hookArguments) {
+                $hookArguments = [
                     'text' => $text,
                     'originalText' => $originalText,
                     'unitText' => $unit->text,
@@ -135,17 +135,17 @@ final class HooksTest extends ApiRouteTestCase
             'unitText' => 'Hello',
             'targetCode' => 'de',
             'sourceCode' => 'en',
-        ], $captured);
+        ], $hookArguments);
     }
 
     #[Test]
     public function before_hook_receives_additive_unit_and_options_payload(): void
     {
-        $captured = [];
+        $hookArguments = [];
 
         $app = $this->appWithHomePage([
-            'content-translator.translate:before' => function ($text, $unit, $options) use (&$captured) {
-                $captured = [
+            'content-translator.translate:before' => function ($text, $unit, $options) use (&$hookArguments) {
+                $hookArguments = [
                     'text' => $text,
                     'unitText' => $unit->text,
                     'targetCode' => $options->targetLanguage->code,
@@ -163,19 +163,19 @@ final class HooksTest extends ApiRouteTestCase
             'unitText' => 'Hello',
             'targetCode' => 'de',
             'sourceCode' => 'en',
-        ], $captured);
+        ], $hookArguments);
     }
 
     #[Test]
     public function after_hook_receives_the_source_text_as_originalText_after_a_before_hook_changed_it(): void
     {
-        $captured = [];
+        $hookArguments = [];
 
         self::bootApp([
             'hooks' => [
                 'content-translator.translate:before' => fn ($text) => $text . '!',
-                'content-translator.translate:after' => function ($text, $originalText, $unit) use (&$captured) {
-                    $captured = ['originalText' => $originalText, 'unitText' => $unit->text];
+                'content-translator.translate:after' => function ($text, $originalText, $unit) use (&$hookArguments) {
+                    $hookArguments = ['originalText' => $originalText, 'unitText' => $unit->text];
                     return $text;
                 },
             ],
@@ -184,7 +184,7 @@ final class HooksTest extends ApiRouteTestCase
 
         Translator::translateText('Hello', 'de');
 
-        $this->assertSame(['originalText' => 'Hello', 'unitText' => 'Hello!'], $captured);
+        $this->assertSame(['originalText' => 'Hello', 'unitText' => 'Hello!'], $hookArguments);
     }
 
     #[Test]

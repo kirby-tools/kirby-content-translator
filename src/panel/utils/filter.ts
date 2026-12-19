@@ -34,7 +34,7 @@ export function isEligibleField(
  * check cannot see.
  */
 export function filterEligibleContent(
-  obj: Record<string, unknown>,
+  content: Record<string, unknown>,
   {
     fields,
     fieldTypes,
@@ -49,7 +49,7 @@ export function filterEligibleContent(
 ) {
   const eligibleContent: Record<string, unknown> = {}
 
-  for (const [key, value] of Object.entries(obj)) {
+  for (const [key, value] of Object.entries(content)) {
     const field = fields[key]
 
     if (!field || !isEligibleField(key, field, { fieldTypes, includeFields, excludeFields })) {

@@ -31,17 +31,17 @@ export function splitKirbyText(text: string, kirbyTags: KirbyTagRules) {
     proseParts.push(`<c${tagSlots.length}/>`)
 
     const tag = parseKirbyTag(text.slice(start, end))
-    const translatable = kirbyTags.attributes[tag.type] ?? []
+    const translatableAttrs = kirbyTags.attributes[tag.type] ?? []
     const attrIndices = new Map<string, number>()
 
-    if (translatable.includes('value') && tag.value) {
+    if (translatableAttrs.includes('value') && tag.value) {
       attrIndices.set('value', attrValues.length)
       attrValues.push(tag.value)
     }
-    for (const [name, val] of tag.attrs) {
-      if (translatable.includes(name) && val) {
+    for (const [name, attrValue] of tag.attrs) {
+      if (translatableAttrs.includes(name) && attrValue) {
         attrIndices.set(name, attrValues.length)
-        attrValues.push(val)
+        attrValues.push(attrValue)
       }
     }
 
@@ -52,16 +52,18 @@ export function splitKirbyText(text: string, kirbyTags: KirbyTagRules) {
 
   const unitTexts = [proseParts.join(''), ...attrValues]
 
-  function restore(translated: string[]): string {
-    if (translated.length !== unitTexts.length) {
-      throw new Error(`Expected ${unitTexts.length} translations, got ${translated.length}`)
+  function restore(translatedUnitTexts: string[]): string {
+    if (translatedUnitTexts.length !== unitTexts.length) {
+      throw new Error(
+        `Expected ${unitTexts.length} translations, got ${translatedUnitTexts.length}`,
+      )
     }
 
-    const translatedProse = translated[0] ?? ''
-    const translatedAttrs = translated.slice(1)
+    const translatedProse = translatedUnitTexts[0] ?? ''
+    const translatedAttrs = translatedUnitTexts.slice(1)
 
-    return translatedProse.replace(PLACEHOLDER_PATTERN, (_, indexStr) => {
-      const slot = tagSlots[Number.parseInt(indexStr, 10)]
+    return translatedProse.replace(PLACEHOLDER_PATTERN, (_, slotIndex) => {
+      const slot = tagSlots[Number.parseInt(slotIndex, 10)]
       if (!slot) return ''
       return rebuildKirbyTag(slot.tag, slot.attrIndices, translatedAttrs)
     })
@@ -100,11 +102,11 @@ function findKirbyTags(text: string, tagTypes: readonly string[]): [start: numbe
 // Treats every `name:` token as an attribute boundary. The `kirbyTags` config
 // lists which attrs to translate, not which are valid – restricting boundaries
 // to it would let non-translatable attrs (class, rel, …) leak into values.
-function parseKirbyTag(raw: string): KirbyTag {
-  const body = raw.slice(1, -1)
-  const colonIdx = body.indexOf(':')
-  const type = body.slice(0, colonIdx).trim().toLowerCase()
-  const rest = body.slice(colonIdx + 1)
+function parseKirbyTag(rawTag: string): KirbyTag {
+  const body = rawTag.slice(1, -1)
+  const colonIndex = body.indexOf(':')
+  const type = body.slice(0, colonIndex).trim().toLowerCase()
+  const rest = body.slice(colonIndex + 1)
 
   const boundary = /(?:^|\s+)([a-z][\w-]*):(?=\s|$)/gi
   const matches: { name: string; index: number; matchEnd: number }[] = []
@@ -148,8 +150,8 @@ function rebuildKirbyTag(
   parts.push(value ? `${tag.type}: ${value}` : tag.type)
 
   for (const [name, originalValue] of tag.attrs) {
-    const idx = attrIndices.get(name)
-    const finalValue = idx !== undefined ? translatedAttrs[idx] : originalValue
+    const attrIndex = attrIndices.get(name)
+    const finalValue = attrIndex !== undefined ? translatedAttrs[attrIndex] : originalValue
     if (finalValue) {
       parts.push(`${name}: ${finalValue}`)
     }

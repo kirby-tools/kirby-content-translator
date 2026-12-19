@@ -33,23 +33,23 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
 
     /**
      * @param array<int, array<string, mixed>> $responses
-     * @param list<array{messages: list<array{role: string, content: string}>, schema: array<string, mixed>}> $captured
+     * @param list<array{messages: list<array{role: string, content: string}>, schema: array<string, mixed>}> $capturedRequests
      */
-    private function client(array $responses, array &$captured = []): Client
+    private function client(array $responses, array &$capturedRequests = []): Client
     {
-        $provider = new class ($responses, $captured) implements Provider {
+        $provider = new class ($responses, $capturedRequests) implements Provider {
             /**
              * @param list<array<string, mixed>> $responses
              */
             public function __construct(
                 private array $responses,
-                private array &$captured,
+                private array &$capturedRequests,
             ) {
             }
 
             public function generateObject(array $messages, array $schema): array
             {
-                $this->captured[] = ['messages' => $messages, 'schema' => $schema];
+                $this->capturedRequests[] = ['messages' => $messages, 'schema' => $schema];
                 if ($this->responses === []) {
                     throw new RuntimeException('no more responses queued');
                 }
@@ -95,8 +95,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             ],
         ]);
 
-        $captured = [];
-        $client = $this->client([['text1' => 'Hallo']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => 'Hallo']], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client, systemPrompt: 'from ctor');
 
         $strategy->execute(
@@ -104,7 +104,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             options: self::options(),
         );
 
-        $this->assertSame('from ctor', $captured[0]['messages'][0]['content']);
+        $this->assertSame('from ctor', $capturedRequests[0]['messages'][0]['content']);
     }
 
     #[Test]
@@ -116,8 +116,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             ],
         ]);
 
-        $captured = [];
-        $client = $this->client([['text1' => 'Hallo']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => 'Hallo']], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $strategy->execute(
@@ -125,7 +125,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             options: self::options(),
         );
 
-        $this->assertSame('from config', $captured[0]['messages'][0]['content']);
+        $this->assertSame('from config', $capturedRequests[0]['messages'][0]['content']);
     }
 
     #[Test]
@@ -133,8 +133,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     {
         self::bootApp();
 
-        $captured = [];
-        $client = $this->client([['text1' => 'Hallo']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => 'Hallo']], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $strategy->execute(
@@ -142,15 +142,15 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             options: self::options(),
         );
 
-        $this->assertStringContainsString('website that runs on Kirby CMS', $captured[0]['messages'][0]['content']);
+        $this->assertStringContainsString('website that runs on Kirby CMS', $capturedRequests[0]['messages'][0]['content']);
     }
 
     #[Test]
     public function returns_translations_in_input_order(): void
     {
         self::bootApp();
-        $captured = [];
-        $client = $this->client([['text1' => 'Hallo', 'text2' => 'Welt']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => 'Hallo', 'text2' => 'Welt']], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $result = $strategy->execute(
@@ -168,8 +168,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     public function hands_each_text_to_the_model_under_its_own_key_with_its_field_and_both_locales(): void
     {
         self::bootApp();
-        $captured = [];
-        $client = $this->client([['text1' => 'Réserver', 'text2' => 'Livres']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => 'Réserver', 'text2' => 'Livres']], $capturedRequests);
 
         (new CopilotAIStrategy(client: $client))->execute(
             units: [new TranslationUnit('Book', 'cta.button'), new TranslationUnit('Books')],
@@ -179,7 +179,7 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             ),
         );
 
-        [$request, $texts] = explode("\n\n", $captured[0]['messages'][1]['content']);
+        [$request, $texts] = explode("\n\n", $capturedRequests[0]['messages'][1]['content']);
 
         $this->assertStringContainsString('from English (en) to Français (fr_CA)', $request);
         $this->assertSame(
@@ -189,20 +189,20 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             ],
             json_decode($texts, associative: true),
         );
-        $this->assertSame(['text1', 'text2'], $captured[0]['schema']['required']);
+        $this->assertSame(['text1', 'text2'], $capturedRequests[0]['schema']['required']);
     }
 
     #[Test]
     public function chunks_input_when_unit_count_exceeds_batch_size(): void
     {
         self::bootApp();
-        $captured = [];
+        $capturedRequests = [];
         $client = $this->client(
             [
                 self::answer(50),
                 ['text1' => 'X'],
             ],
-            $captured,
+            $capturedRequests,
         );
         $strategy = new CopilotAIStrategy(client: $client);
 
@@ -214,20 +214,20 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         $result = $strategy->execute($units, options: self::options());
 
         $this->assertCount(51, $result);
-        $this->assertCount(2, $captured);
+        $this->assertCount(2, $capturedRequests);
     }
 
     #[Test]
     public function chunks_input_when_total_byte_size_exceeds_batch_limit(): void
     {
         self::bootApp();
-        $captured = [];
+        $capturedRequests = [];
         $client = $this->client(
             [
                 ['text1' => 'A'],
                 ['text1' => 'B'],
             ],
-            $captured,
+            $capturedRequests,
         );
         $strategy = new CopilotAIStrategy(client: $client);
 
@@ -241,15 +241,15 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
         );
 
         $this->assertSame(['A', 'B'], $result);
-        $this->assertCount(2, $captured);
+        $this->assertCount(2, $capturedRequests);
     }
 
     #[Test]
     public function returns_null_when_translation_is_empty(): void
     {
         self::bootApp();
-        $captured = [];
-        $client = $this->client([['text1' => '', 'text2' => 'Hallo']], $captured);
+        $capturedRequests = [];
+        $client = $this->client([['text1' => '', 'text2' => 'Hallo']], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $result = $strategy->execute(
@@ -279,8 +279,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
             ],
         ]);
 
-        $captured = [];
-        $client = $this->client([self::answer(50)], $captured);
+        $capturedRequests = [];
+        $client = $this->client([self::answer(50)], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $units = [];
@@ -339,8 +339,8 @@ final class CopilotAIStrategyTest extends ApiRouteTestCase
     public function returns_null_for_failed_units_when_others_succeed(): void
     {
         self::bootApp();
-        $captured = [];
-        $client = $this->client([self::answer(50)], $captured);
+        $capturedRequests = [];
+        $client = $this->client([self::answer(50)], $capturedRequests);
         $strategy = new CopilotAIStrategy(client: $client);
 
         $units = [];

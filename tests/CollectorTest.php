@@ -13,14 +13,14 @@ use PHPUnit\Framework\TestCase;
 final class CollectorTest extends TestCase
 {
     /**
-     * @param array<string, mixed> $partial
+     * @param array<string, mixed> $overrides
      * @return array<string, mixed>
      */
-    private static function field(array $partial): array
+    private static function field(array $overrides): array
     {
         return [
             'translate' => true,
-            ...$partial,
+            ...$overrides,
         ];
     }
 

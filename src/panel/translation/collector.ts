@@ -25,7 +25,7 @@ interface CollectorContext {
  * sees the units this function fans out of a KirbyText.
  */
 export function collectTranslations(
-  obj: Record<string, unknown>,
+  content: Record<string, unknown>,
   options: CollectorOptions,
 ): CollectorResult {
   const context: CollectorContext = {
@@ -48,7 +48,7 @@ export function collectTranslations(
     )
   }
 
-  collectFromObject(obj, fields, context)
+  collectFromObject(content, fields, context)
 
   return {
     translations: context.translations,
@@ -57,15 +57,15 @@ export function collectTranslations(
 }
 
 function collectFromObject(
-  obj: Record<string, unknown>,
+  content: Record<string, unknown>,
   fields: Record<string, KirbyFieldProps>,
   context: CollectorContext,
   parentFieldKey?: string,
 ) {
   const { fieldTypes } = context.options
 
-  for (const key in obj) {
-    const value = obj[key]
+  for (const key in content) {
+    const value = content[key]
 
     if (value === null || value === undefined || value === '') continue
     if (Array.isArray(value) && value.length === 0) continue
@@ -73,12 +73,12 @@ function collectFromObject(
     if (fields[key].translate === false) continue
     if (!fieldTypes.includes(fields[key].type)) continue
 
-    collectFromField(obj, key, value, fields[key], context, parentFieldKey)
+    collectFromField(content, key, value, fields[key], context, parentFieldKey)
   }
 }
 
 function collectFromField(
-  obj: Record<string, unknown>,
+  content: Record<string, unknown>,
   key: string,
   value: unknown,
   field: KirbyFieldProps,
@@ -96,7 +96,7 @@ function collectFromField(
         fieldKey,
       },
       apply(translatedText) {
-        obj[key] = translatedText
+        content[key] = translatedText
       },
     })
   }
@@ -107,19 +107,19 @@ function collectFromField(
     if (typeof value !== 'string' || !value) return
 
     const { unitTexts, restore } = splitKirbyText(value, context.options.kirbyTags)
-    const translated: string[] = Array.from({ length: unitTexts.length })
+    const translatedUnitTexts: string[] = Array.from({ length: unitTexts.length })
 
     for (const [i, unitText] of unitTexts.entries()) {
       context.translations.push({
         unit: { text: unitText, fieldKey },
         apply(translatedText) {
-          translated[i] = translatedText
+          translatedUnitTexts[i] = translatedText
         },
       })
     }
 
     context.finalizers.push(() => {
-      obj[key] = restore(translated)
+      content[key] = restore(translatedUnitTexts)
     })
   } else if (field.type === 'tags') {
     const tags = value
@@ -132,7 +132,7 @@ function collectFromField(
         fieldKey,
       },
       apply(translatedText) {
-        obj[key] = translatedText.split('|').map((tag) => tag.trim())
+        content[key] = translatedText.split('|').map((tag) => tag.trim())
       },
     })
   } else if (field.type === 'table') {
@@ -193,16 +193,16 @@ function collectFromTableField(fieldKey: string, value: unknown, context: Collec
   for (const [rowIndex, row] of value.entries()) {
     if (!Array.isArray(row)) continue
 
-    for (const [colIndex, cell] of row.entries()) {
+    for (const [cellIndex, cell] of row.entries()) {
       if (!cell || typeof cell !== 'string' || !cell.trim()) continue
 
       context.translations.push({
         unit: {
           text: cell,
-          fieldKey: `${fieldKey}[${rowIndex}][${colIndex}]`,
+          fieldKey: `${fieldKey}[${rowIndex}][${cellIndex}]`,
         },
         apply(translatedText) {
-          row[colIndex] = translatedText
+          row[cellIndex] = translatedText
         },
       })
     }

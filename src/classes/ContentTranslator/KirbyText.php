@@ -49,10 +49,10 @@ final class KirbyText
                 $attrValues[] = $tag['value'];
             }
 
-            foreach ($tag['attrs'] as [$name, $val]) {
-                if (in_array($name, $translatableAttrs, true) && $val !== '') {
+            foreach ($tag['attrs'] as [$name, $attrValue]) {
+                if (in_array($name, $translatableAttrs, true) && $attrValue !== '') {
                     $attrIndices[$name] = count($attrValues);
-                    $attrValues[] = $val;
+                    $attrValues[] = $attrValue;
                 }
             }
 
@@ -152,13 +152,13 @@ final class KirbyText
     private static function parseKirbyTag(string $rawTag): array
     {
         $body = substr($rawTag, 1, -1);
-        $colonIdx = strpos($body, ':');
-        if ($colonIdx === false) {
+        $colonIndex = strpos($body, ':');
+        if ($colonIndex === false) {
             return ['type' => strtolower(trim($body)), 'value' => null, 'attrs' => []];
         }
 
-        $type = strtolower(trim(substr($body, 0, $colonIdx)));
-        $rest = substr($body, $colonIdx + 1);
+        $type = strtolower(trim(substr($body, 0, $colonIndex)));
+        $rest = substr($body, $colonIndex + 1);
 
         preg_match_all('!(?:^|\s+)([a-z][\w-]*):(?=\s|$)!i', $rest, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
 
@@ -198,8 +198,8 @@ final class KirbyText
         $parts[] = ($value !== null && $value !== '') ? $tag['type'] . ': ' . $value : $tag['type'];
 
         foreach ($tag['attrs'] as [$name, $originalValue]) {
-            $idx = $attrIndices[$name] ?? null;
-            $finalValue = $idx !== null ? ($translatedAttrs[$idx] ?? null) : $originalValue;
+            $attrIndex = $attrIndices[$name] ?? null;
+            $finalValue = $attrIndex !== null ? ($translatedAttrs[$attrIndex] ?? null) : $originalValue;
             if ($finalValue !== null && $finalValue !== '') {
                 $parts[] = $name . ': ' . $finalValue;
             }

@@ -230,16 +230,16 @@ final class TranslationCoverage
                     $missingLanguageCodesByPath = [];
 
                     foreach (['' => $host, ...$cascade] as $path => $model) {
-                        foreach ($this->modelCoverage($model) as $langCode => $coverage) {
-                            if (!isset($languages[$langCode])) {
+                        foreach ($this->modelCoverage($model) as $languageCode => $coverage) {
+                            if (!isset($languages[$languageCode])) {
                                 continue;
                             }
 
-                            $translatableFieldCounts[$langCode] = ($translatableFieldCounts[$langCode] ?? 0) + $coverage['translatableFieldCount'];
-                            $translatedFieldCounts[$langCode] = ($translatedFieldCounts[$langCode] ?? 0) + $coverage['translatedFieldCount'];
+                            $translatableFieldCounts[$languageCode] = ($translatableFieldCounts[$languageCode] ?? 0) + $coverage['translatableFieldCount'];
+                            $translatedFieldCounts[$languageCode] = ($translatedFieldCounts[$languageCode] ?? 0) + $coverage['translatedFieldCount'];
 
                             if ($coverage['translatedFieldCount'] < $coverage['translatableFieldCount']) {
-                                $missingLanguageCodesByPath[$path][] = $langCode;
+                                $missingLanguageCodesByPath[$path][] = $languageCode;
                             }
                         }
                     }
@@ -248,8 +248,8 @@ final class TranslationCoverage
                         continue;
                     }
 
-                    foreach (array_unique(array_merge(...array_values($missingLanguageCodesByPath))) as $langCode) {
-                        $languages[$langCode]['incompletePageCount']++;
+                    foreach (array_unique(array_merge(...array_values($missingLanguageCodesByPath))) as $languageCode) {
+                        $languages[$languageCode]['incompletePageCount']++;
                     }
 
                     $incompleteIds[$host->id()] = [
@@ -258,10 +258,10 @@ final class TranslationCoverage
                     ];
                 }
 
-                foreach ($languages as $langCode => &$lang) {
-                    $translatableFieldCount = $translatableFieldCounts[$langCode] ?? 0;
-                    $lang['percentage'] = $translatableFieldCount > 0
-                        ? intdiv(($translatedFieldCounts[$langCode] ?? 0) * 100, $translatableFieldCount)
+                foreach ($languages as $languageCode => &$languageEntry) {
+                    $translatableFieldCount = $translatableFieldCounts[$languageCode] ?? 0;
+                    $languageEntry['percentage'] = $translatableFieldCount > 0
+                        ? intdiv(($translatedFieldCounts[$languageCode] ?? 0) * 100, $translatableFieldCount)
                         : 100;
                 }
 

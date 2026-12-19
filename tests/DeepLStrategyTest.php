@@ -82,8 +82,8 @@ final class DeepLStrategyTest extends ApiRouteTestCase
     public function translates_all_units_in_one_request(): void
     {
         $this->appWithDeepLConfig();
-        $captured = [];
-        $strategy = new DeepLStrategy(deepL: $this->createMockDeepL($captured));
+        $capturedRequests = [];
+        $strategy = new DeepLStrategy(deepL: $this->createMockDeepL($capturedRequests));
 
         // Both units are markup-free, so the client keeps them in one group.
         $result = $strategy->execute(
@@ -95,17 +95,17 @@ final class DeepLStrategyTest extends ApiRouteTestCase
         );
 
         $this->assertSame(['[de]Hello', '[de]World'], $result);
-        $this->assertCount(1, $captured);
-        $this->assertSame(['Hello', 'World'], $captured[0]['texts']);
+        $this->assertCount(1, $capturedRequests);
+        $this->assertSame(['Hello', 'World'], $capturedRequests[0]['texts']);
     }
 
     #[Test]
     public function fires_translate_warning_hook_per_unit_when_the_call_fails(): void
     {
-        $captured = [];
+        $warnings = [];
         $this->appWithDeepLConfig([
-            'content-translator.translate:warning' => function ($unit, $reason, $previous) use (&$captured) {
-                $captured[] = [
+            'content-translator.translate:warning' => function ($unit, $reason, $previous) use (&$warnings) {
+                $warnings[] = [
                     'fieldKey' => $unit->fieldKey,
                     'reason' => $reason,
                     'previousMessage' => $previous?->getMessage(),
@@ -136,6 +136,6 @@ final class DeepLStrategyTest extends ApiRouteTestCase
         $this->assertSame([
             ['fieldKey' => 'a', 'reason' => TranslationRejectionReason::ProviderError, 'previousMessage' => 'upstream timeout'],
             ['fieldKey' => 'b', 'reason' => TranslationRejectionReason::ProviderError, 'previousMessage' => 'upstream timeout'],
-        ], $captured);
+        ], $warnings);
     }
 }

@@ -86,13 +86,13 @@ export async function runBatchTranslation(
     resolveKirbyTagRules: (options: ModelOptions) => KirbyTagRules
     concurrency: number
     write: (request: BatchWriteRequest) => Promise<BatchWriteResponse>
-    onProgress?: (completed: number, total: number) => void
+    onProgress?: (completedCount: number, total: number) => void
   },
 ): Promise<ModelBatchOutcome[]> {
   const pairs = models.flatMap((model) => model.targets.map((target) => ({ model, ...target })))
   const total = pairs.filter(({ heldBackOutcome }) => !heldBackOutcome).length
   const lockedByPath = new Map<string, string>()
-  let completed = 0
+  let completedCount = 0
 
   if (total > 0) onProgress?.(0, total)
 
@@ -129,7 +129,7 @@ export async function runBatchTranslation(
               message: error instanceof Error ? error.message : String(error),
             }
           } finally {
-            onProgress?.(++completed, total)
+            onProgress?.(++completedCount, total)
           }
         },
     ),

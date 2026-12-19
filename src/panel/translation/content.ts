@@ -8,14 +8,14 @@ import { collectTranslations } from './collector'
 import { translateUnits } from './dispatch'
 
 /**
- * Translates every collected unit, writes the results back into `obj` and
+ * Translates every collected unit, writes the results back into `content` and
  * reports how much of it was translated.
  *
  * Finalizers run only after all units have been applied, so a finalizer may
  * re-serialize a field that several units wrote into.
  */
 export async function translateContent(
-  obj: Record<string, unknown>,
+  content: Record<string, unknown>,
   options: CollectorOptions & {
     strategy: TranslationStrategy
     sourceLanguage?: TranslationLanguage
@@ -33,7 +33,7 @@ export async function translateContent(
     excludeFields = [],
   } = options
 
-  const { translations, finalizers } = collectTranslations(obj, {
+  const { translations, finalizers } = collectTranslations(content, {
     fields,
     fieldTypes,
     includeFields,
