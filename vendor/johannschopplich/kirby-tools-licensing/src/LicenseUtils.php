@@ -47,6 +47,16 @@ final class LicenseUtils
     }
 
     /**
+     * Reads the generation off a key that passed `LicenseValidator::isValid()` (e.g., `KT2-…` → `2`).
+     */
+    public static function toGeneration(string $licenseKey): int
+    {
+        preg_match(LicenseValidator::LICENSE_PATTERN, $licenseKey, $matches);
+
+        return (int)$matches[1];
+    }
+
+    /**
      * Converts a compatibility constraint like `^1 || ^2 || ^3` into the
      * compatible versions `v1–v3` customers read.
      */

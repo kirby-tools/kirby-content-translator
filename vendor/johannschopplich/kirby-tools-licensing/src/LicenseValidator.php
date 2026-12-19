@@ -14,7 +14,7 @@ use UnexpectedValueException;
  */
 final class LicenseValidator
 {
-    private const LICENSE_PATTERN = '!^KT(\d+)-\w+-\w+$!';
+    public const LICENSE_PATTERN = '!^KT(\d+)-\w+-\w+$!';
 
     public function __construct(
         private readonly string $packageName

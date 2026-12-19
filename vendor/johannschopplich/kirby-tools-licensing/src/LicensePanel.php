@@ -7,6 +7,8 @@ namespace KirbyTools\Licensing;
 use Closure;
 use Kirby\Cms\App;
 use Kirby\Exception\InvalidArgumentException;
+use Kirby\Toolkit\Escape;
+use Kirby\Toolkit\Html;
 use Kirby\Toolkit\HtmlString;
 use Kirby\Toolkit\I18n;
 use Throwable;
@@ -63,17 +65,14 @@ final class LicensePanel
                         ];
                     }
 
-                    $compatibleVersions = LicenseUtils::toCompatibleVersions($license['compatibilityConstraint']);
-                    $statusText = match ($status) {
-                        LicenseStatus::Upgradeable => I18n::translate('kirby-tools.license.info.status.upgradeable'),
-                        LicenseStatus::Incompatible => I18n::translate('kirby-tools.license.info.status.incompatible'),
-                        default => I18n::translate('kirby-tools.license.info.status.active')
+                    [$statusText, $statusTheme, $statusIconType] = match ($status) {
+                        LicenseStatus::Upgradeable => [I18n::translate('kirby-tools.license.info.status.upgradeable'), 'notice', 'alert'],
+                        LicenseStatus::Incompatible => [I18n::translate('kirby-tools.license.info.status.incompatible'), 'negative', 'alert'],
+                        default => [I18n::translate('kirby-tools.license.info.status.active'), 'positive', 'check']
                     };
-                    $statusTheme = match ($status) {
-                        LicenseStatus::Upgradeable => 'notice',
-                        LicenseStatus::Incompatible => 'negative',
-                        default => 'positive'
-                    };
+                    // The markup `k-icon` renders.
+                    $statusIcon = '<svg aria-hidden="true" data-type="' . $statusIconType . '" class="k-icon">'
+                        . '<use href="' . Escape::attr(App::instance()->panel()->assets()->icons()) . '#icon-' . $statusIconType . '" /></svg>';
 
                     $submitButton = $status === LicenseStatus::Upgradeable ?
                         [
@@ -98,36 +97,58 @@ final class LicensePanel
                             'dialog' => LicenseUtils::toActivationDialog($packageName)
                         ] : true;
 
-                    $pluginVersion = LicenseUtils::getPluginVersion($packageName) ?? '–';
+                    $versionLabel = 'v' . (LicenseUtils::getPluginVersion($packageName) ?? '–');
+                    $generationLabel = I18n::template('kirby-tools.license.info.generation', [
+                        'generation' => LicenseUtils::toGeneration($license['key'])
+                    ]);
 
+                    $definitions = [
+                        [
+                            I18n::translate('kirby-tools.license.info.key'),
+                            '<code data-type="pink">' . Escape::html($license['key']) . '</code>'
+                        ],
+                        [
+                            I18n::translate('kirby-tools.license.info.coverage'),
+                            Escape::html(LicenseUtils::toCompatibleVersions($license['compatibilityConstraint']))
+                                . ' · ' . Html::a('https://kirby.tools/license-compatibility', $generationLabel, ['target' => '_blank'])
+                        ],
+                        [
+                            I18n::translate('kirby-tools.license.info.version'),
+                            Html::a('https://kirby.tools/' . $pluginId . '/changelog', $versionLabel, ['target' => '_blank'])
+                        ]
+                    ];
+
+                    $notice = '';
+                    if ($status === LicenseStatus::Active) {
+                        $definitions[] = [
+                            I18n::translate('kirby-tools.license.info.status'),
+                            '<p data-theme="' . $statusTheme . '">' . Escape::html($statusText) . $statusIcon . '</p>'
+                        ];
+                    } else {
+                        $noticeText = I18n::template('kirby-tools.license.info.notice.' . $status->value, [
+                            'plugin' => $pluginLabel,
+                            'version' => $versionLabel
+                        ]);
+                        $notice = '<div class="k-box" data-theme="' . $statusTheme . '">' . $statusIcon
+                            . '<div class="k-text"><strong>' . Escape::html($statusText) . '.</strong> ' . Escape::html($noticeText) . '</div></div>';
+                    }
+
+                    $rows = '';
+                    foreach ($definitions as [$term, $description]) {
+                        $rows .= '<div class="k-definition"><dt>' . Escape::html($term) . '</dt><dd>' . $description . '</dd></div>';
+                    }
+
+                    // The markup and classes of Kirby's own license dialog, which a plugin cannot reuse as a component.
                     return [
-                        'component' => 'k-form-dialog',
+                        'component' => 'k-text-dialog',
                         'props' => [
+                            'class' => 'k-license-dialog',
                             'size' => 'large',
-                            'fields' => [
-                                'stats' => [
-                                    'type' => 'stats',
-                                    'label' => $pluginLabel,
-                                    'size' => 'small',
-                                    'reports' => [
-                                        [
-                                            'label' => I18n::translate('kirby-tools.license.info.key'),
-                                            'value' => $license['key'],
-                                            'icon' => 'key',
-                                            'info' => $statusText,
-                                            'theme' => $statusTheme
-                                        ],
-                                        [
-                                            'label' => I18n::translate('kirby-tools.license.info.version'),
-                                            'value' => 'v' . $pluginVersion,
-                                            'icon' => 'tag',
-                                            'info' => I18n::template('kirby-tools.license.info.licenseCompatibility', ['versions' => $compatibleVersions]),
-                                            'link' => 'https://kirby.tools/' . $pluginId . '/changelog',
-                                            'target' => '_blank'
-                                        ]
-                                    ]
-                                ]
-                            ],
+                            'text' => new HtmlString(
+                                '<div class="k-stack"><h2 class="k-headline">' . Escape::html($pluginLabel) . '</h2>'
+                                . $notice
+                                . '<dl class="k-definitions">' . $rows . '</dl></div>'
+                            ),
                             'cancelButton' => $cancelButton,
                             'submitButton' => $submitButton
                         ]
@@ -308,12 +329,15 @@ final class LicensePanel
             'kirby-tools.license.activate.success' => '¡Plugin activado!',
 
             'kirby-tools.license.info.key' => 'Clave de licencia',
+            'kirby-tools.license.info.coverage' => 'Cobertura',
+            'kirby-tools.license.info.generation' => 'Generación {generation}',
             'kirby-tools.license.info.version' => 'Versión',
-            'kirby-tools.license.info.licenseCompatibility' => 'La licencia cubre {versions}',
             'kirby-tools.license.info.status' => 'Estado',
             'kirby-tools.license.info.status.active' => 'Activa',
             'kirby-tools.license.info.status.upgradeable' => 'Actualización disponible',
             'kirby-tools.license.info.status.incompatible' => 'No compatible con la versión instalada',
+            'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} necesita una licencia más reciente. Actualiza esta y luego activa la nueva clave.',
+            'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} no está entre las versiones que cubre esta licencia.',
             'kirby-tools.license.info.notFound' => 'No se encontró ninguna licencia.',
             'kirby-tools.license.info.upgrade' => 'Actualizar licencia',
             'kirby-tools.license.info.hub' => 'Gestionar licencias',
@@ -348,12 +372,15 @@ final class LicensePanel
             'kirby-tools.license.activate.success' => 'Plugin ativado!',
 
             'kirby-tools.license.info.key' => 'Chave de licença',
+            'kirby-tools.license.info.coverage' => 'Cobertura',
+            'kirby-tools.license.info.generation' => 'Geração {generation}',
             'kirby-tools.license.info.version' => 'Versão',
-            'kirby-tools.license.info.licenseCompatibility' => 'A licença abrange {versions}',
             'kirby-tools.license.info.status' => 'Estado',
             'kirby-tools.license.info.status.active' => 'Ativa',
             'kirby-tools.license.info.status.upgradeable' => 'Atualização disponível',
             'kirby-tools.license.info.status.incompatible' => 'Não compatível com a versão instalada',
+            'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} precisa de uma licença mais recente. Atualize esta e depois ative a nova chave.',
+            'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} não está entre as versões abrangidas por esta licença.',
             'kirby-tools.license.info.notFound' => 'Nenhuma licença encontrada.',
             'kirby-tools.license.info.upgrade' => 'Atualizar licença',
             'kirby-tools.license.info.hub' => 'Gerir licenças',
@@ -388,12 +415,15 @@ final class LicensePanel
                 'kirby-tools.license.activate.success' => 'Plugin activated!',
 
                 'kirby-tools.license.info.key' => 'License Key',
+                'kirby-tools.license.info.coverage' => 'Coverage',
+                'kirby-tools.license.info.generation' => 'Generation {generation}',
                 'kirby-tools.license.info.version' => 'Version',
-                'kirby-tools.license.info.licenseCompatibility' => 'License covers {versions}',
                 'kirby-tools.license.info.status' => 'Status',
                 'kirby-tools.license.info.status.active' => 'Active',
                 'kirby-tools.license.info.status.upgradeable' => 'Upgrade available',
                 'kirby-tools.license.info.status.incompatible' => 'Not compatible with installed version',
+                'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} needs a newer license. Upgrade this one, then activate the new key.',
+                'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} is not one of the versions this license covers.',
                 'kirby-tools.license.info.notFound' => 'No license found.',
                 'kirby-tools.license.info.upgrade' => 'Upgrade License',
                 'kirby-tools.license.info.hub' => 'Manage Licenses',
@@ -426,12 +456,15 @@ final class LicensePanel
                 'kirby-tools.license.activate.success' => 'Plugin aktiviert!',
 
                 'kirby-tools.license.info.key' => 'Lizenzschlüssel',
+                'kirby-tools.license.info.coverage' => 'Abdeckung',
+                'kirby-tools.license.info.generation' => 'Generation {generation}',
                 'kirby-tools.license.info.version' => 'Version',
-                'kirby-tools.license.info.licenseCompatibility' => 'Lizenz gilt für {versions}',
                 'kirby-tools.license.info.status' => 'Status',
                 'kirby-tools.license.info.status.active' => 'Aktiv',
                 'kirby-tools.license.info.status.upgradeable' => 'Upgrade verfügbar',
                 'kirby-tools.license.info.status.incompatible' => 'Nicht kompatibel mit installierter Version',
+                'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} braucht eine neuere Lizenz. Upgrade diese und aktiviere dann den neuen Schlüssel.',
+                'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} gehört nicht zu den Versionen, die diese Lizenz abdeckt.',
                 'kirby-tools.license.info.notFound' => 'Keine Lizenz gefunden.',
                 'kirby-tools.license.info.upgrade' => 'Lizenz upgraden',
                 'kirby-tools.license.info.hub' => 'Lizenzen verwalten',
@@ -464,12 +497,15 @@ final class LicensePanel
                 'kirby-tools.license.activate.success' => 'Plugin activé !',
 
                 'kirby-tools.license.info.key' => 'Clé de licence',
+                'kirby-tools.license.info.coverage' => 'Couverture',
+                'kirby-tools.license.info.generation' => 'Génération {generation}',
                 'kirby-tools.license.info.version' => 'Version',
-                'kirby-tools.license.info.licenseCompatibility' => 'La licence couvre {versions}',
                 'kirby-tools.license.info.status' => 'Statut',
                 'kirby-tools.license.info.status.active' => 'Active',
                 'kirby-tools.license.info.status.upgradeable' => 'Mise à niveau disponible',
                 'kirby-tools.license.info.status.incompatible' => 'Non compatible avec la version installée',
+                'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} nécessite une licence plus récente. Mettez celle-ci à niveau, puis activez la nouvelle clé.',
+                'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} ne fait pas partie des versions couvertes par cette licence.',
                 'kirby-tools.license.info.notFound' => 'Aucune licence trouvée.',
                 'kirby-tools.license.info.upgrade' => 'Mettre à niveau la licence',
                 'kirby-tools.license.info.hub' => 'Gérer les licences',
@@ -502,12 +538,15 @@ final class LicensePanel
                 'kirby-tools.license.activate.success' => 'Plugin geactiveerd!',
 
                 'kirby-tools.license.info.key' => 'Licentiesleutel',
+                'kirby-tools.license.info.coverage' => 'Dekking',
+                'kirby-tools.license.info.generation' => 'Generatie {generation}',
                 'kirby-tools.license.info.version' => 'Versie',
-                'kirby-tools.license.info.licenseCompatibility' => 'Licentie geldt voor {versions}',
                 'kirby-tools.license.info.status' => 'Status',
                 'kirby-tools.license.info.status.active' => 'Actief',
                 'kirby-tools.license.info.status.upgradeable' => 'Upgrade beschikbaar',
                 'kirby-tools.license.info.status.incompatible' => 'Niet compatibel met geïnstalleerde versie',
+                'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} heeft een nieuwere licentie nodig. Upgrade deze en activeer daarna de nieuwe sleutel.',
+                'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} valt niet onder de versies die deze licentie dekt.',
                 'kirby-tools.license.info.notFound' => 'Geen licentie gevonden.',
                 'kirby-tools.license.info.upgrade' => 'Licentie upgraden',
                 'kirby-tools.license.info.hub' => 'Licenties beheren',
@@ -540,12 +579,15 @@ final class LicensePanel
                 'kirby-tools.license.activate.success' => 'Plugin attivato!',
 
                 'kirby-tools.license.info.key' => 'Chiave di licenza',
+                'kirby-tools.license.info.coverage' => 'Copertura',
+                'kirby-tools.license.info.generation' => 'Generazione {generation}',
                 'kirby-tools.license.info.version' => 'Versione',
-                'kirby-tools.license.info.licenseCompatibility' => 'La licenza copre {versions}',
                 'kirby-tools.license.info.status' => 'Stato',
                 'kirby-tools.license.info.status.active' => 'Attiva',
                 'kirby-tools.license.info.status.upgradeable' => 'Aggiornamento disponibile',
                 'kirby-tools.license.info.status.incompatible' => 'Non compatibile con la versione installata',
+                'kirby-tools.license.info.notice.upgradeable' => '{plugin} {version} richiede una licenza più recente. Aggiorna questa, poi attiva la nuova chiave.',
+                'kirby-tools.license.info.notice.incompatible' => '{plugin} {version} non rientra nelle versioni coperte da questa licenza.',
                 'kirby-tools.license.info.notFound' => 'Nessuna licenza trovata.',
                 'kirby-tools.license.info.upgrade' => 'Aggiorna licenza',
                 'kirby-tools.license.info.hub' => 'Gestisci licenze',

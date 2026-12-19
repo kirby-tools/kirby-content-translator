@@ -2,7 +2,7 @@
   "name": "johannschopplich/kirby-tools-licensing",
   "description": "License system backend for Kirby Tools plugins",
   "type": "library",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://github.com/kirby-tools/licensing-backend#readme",
   "authors": [
@@ -17,7 +17,7 @@
   },
   "require-dev": {
     "getkirby/cms": "^6.0",
-    "phpunit/phpunit": "^12"
+    "phpunit/phpunit": "^13"
   },
   "conflict": {
     "getkirby/cms": "<6"

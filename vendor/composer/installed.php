@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'johannschopplich/kirby-tools-licensing' => array(
-            'pretty_version' => '1.1.1',
-            'version' => '1.1.1.0',
-            'reference' => '45106f3d50da29733d33cd237c6776c5ff4f426d',
+            'pretty_version' => '1.2.0',
+            'version' => '1.2.0.0',
+            'reference' => '0b45c2803651a1a47c69cf81f3b3ef35f5465a3e',
             'type' => 'library',
             'install_path' => __DIR__ . '/../johannschopplich/kirby-tools-licensing',
             'aliases' => array(),
