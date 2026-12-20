@@ -5,7 +5,7 @@ import Coverage from './Coverage.vue'
 
 type Render = (this: ComponentPublicInstance, ...args: unknown[]) => VNode
 
-// TODO: Fill the view's `after` slot instead once getkirby/kirby#8704 adds it.
+// Kirby's languages view takes no content from plugins, see docs/adr/0005.
 const LanguagesView = {
   // Kirby's plugin loader replaces the name with the registered component.
   extends: 'k-languages-view' as string | { render: Render },
