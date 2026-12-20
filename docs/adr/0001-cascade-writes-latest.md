@@ -2,7 +2,7 @@
 
 A run can translate a cascade along with its host: the models the host's `cascade` option names, such as Kirby Modules pages or the host's files. The obvious design leaves those translations as unsaved changes, so the editor reviews and saves them together with the host. We write them straight to the `latest` version instead, through the path a batch translation already uses.
 
-Kirby 5 rules the `changes` design out (checked against 5.6.0). With content locking on, Kirby's default, every write to a `changes` version stamps the editing user as its lock (`Content/Version.php`), so a cascade of six modules would leave six locks behind. And `Version::publish()` publishes exactly one language, which the Panel's save passes as `'current'` (`Api/Controller/Changes.php`) – the translations of a batch would stay unpublished in every language but the one open in the Panel.
+Kirby rules the `changes` design out (checked against 6.0.3). With content locking on, Kirby's default, every write to a `changes` version stamps the editing user as its lock (`Content/Version.php`), so a cascade of six modules would leave six locks behind. And `Version::publish()` publishes exactly one language, which the Panel's save passes as `'current'` (`Api/Controller/Changes.php`) – the translations of a batch would stay unpublished in every language but the one open in the Panel.
 
 ## Consequences
 
