@@ -21,8 +21,11 @@ export function isBlockTranslatable(block: KirbyBlock) {
  * A tags field that accepts only its options stores their values, which a
  * translation would no longer match.
  */
-export function isVerbatimField(field: KirbyFieldProps) {
-  return field.type === 'tags' && (field as KirbyTagsFieldProps).accept === 'options'
+export function isVerbatimField(field: KirbyFieldProps & { 'content-translator'?: unknown }) {
+  return (
+    field['content-translator'] === false ||
+    (field.type === 'tags' && (field as KirbyTagsFieldProps).accept === 'options')
+  )
 }
 
 export function flattenTabFields(

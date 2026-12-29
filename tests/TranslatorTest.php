@@ -387,6 +387,62 @@ final class TranslatorTest extends ApiRouteTestCase
         ]);
     }
 
+    private function appWithVerbatimFieldsPage(): App
+    {
+        $verbatimField = ['type' => 'text', 'content-translator' => false];
+        $textField = ['type' => 'text'];
+        $nestedFields = ['text' => $textField, 'cssClass' => $verbatimField];
+        $block = fn (string $type) => ['type' => $type, 'id' => $type, 'content' => ['text' => 'Text', 'cssclass' => 'dark featured']];
+
+        return self::bootApp([
+            'languages' => self::threeLanguages(),
+            'blueprints' => [
+                'blocks/card' => ['fields' => $nestedFields],
+                // Overrides the `text` block of Kirby's default fieldsets.
+                'blocks/text' => ['fields' => $nestedFields],
+                'pages/default' => [
+                    'fields' => [
+                        'cssClass' => $verbatimField,
+                        'rows' => ['type' => 'structure', 'fields' => $nestedFields],
+                        'blocks' => [
+                            'type' => 'blocks',
+                            'fieldsets' => [
+                                'card',
+                                'media' => [
+                                    'type' => 'group',
+                                    'fieldsets' => [
+                                        'hero' => ['tabs' => [
+                                            'content' => ['fields' => ['text' => $textField]],
+                                            'settings' => ['fields' => ['cssClass' => $verbatimField]],
+                                        ]],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'body' => ['type' => 'blocks'],
+                    ],
+                ],
+            ],
+            'site' => [
+                'children' => [
+                    [
+                        'slug' => 'home',
+                        'template' => 'default',
+                        'translations' => [
+                            ['code' => 'en', 'content' => [
+                                'cssclass' => 'dark featured',
+                                'rows' => Yaml::encode([['text' => 'Text', 'cssclass' => 'dark featured']]),
+                                'blocks' => Json::encode([$block('card'), $block('hero')]),
+                                'body' => Json::encode([$block('text')]),
+                            ]],
+                        ],
+                    ],
+                ],
+            ],
+            'options' => self::pluginOptions(),
+        ]);
+    }
+
     /**
      * @param 'blocks'|'layout' $fieldType
      */
@@ -973,6 +1029,31 @@ final class TranslatorTest extends ApiRouteTestCase
 
         $layout = Json::decode($content->get('layout')->value());
         $this->assertSame('[de]Layout block content', $layout[0]['columns'][0]['blocks'][0]['content']['text']);
+    }
+
+    #[Test]
+    public function translateContent_leaves_a_field_with_content_translator_false_as_it_is_at_any_depth(): void
+    {
+        $app = $this->appWithVerbatimFieldsPage();
+        $translator = new Translator($app->page('home'));
+        $translator->translateContent('en', 'de');
+
+        $content = $translator->model()->content('en');
+        $rows = Yaml::decode($content->get('rows')->value());
+        $blocks = Json::decode($content->get('blocks')->value());
+        $body = Json::decode($content->get('body')->value());
+        $translatedBlock = ['text' => '[de]Text', 'cssclass' => 'dark featured'];
+
+        $this->assertSame(
+            ['dark featured', $translatedBlock, $translatedBlock, $translatedBlock, $translatedBlock],
+            [
+                $content->get('cssclass')->value(),
+                $rows[0],
+                $blocks[0]['content'],
+                $blocks[1]['content'],
+                $body[0]['content'],
+            ],
+        );
     }
 
     #[Test]

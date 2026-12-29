@@ -443,6 +443,29 @@ describe('collectTranslations', () => {
       expect(translations[0]!.unit.text).toBe('Hello')
     })
 
+    it('skips a field with content-translator: false and the fields below it', () => {
+      const content = {
+        title: 'Hello',
+        class: 'dark featured',
+        settings: { label: 'Skip' },
+      }
+      const fields = {
+        title: field({ type: 'text', name: 'text' }),
+        class: field({ type: 'text', name: 'text', 'content-translator': false }),
+        settings: {
+          ...objectField('settings', { label: field({ type: 'text', name: 'text' }) }),
+          'content-translator': false,
+        },
+      }
+
+      const { translations } = collectTranslations(content, {
+        ...defaultOptions,
+        fields,
+      })
+
+      expect(translations.map((translation) => translation.unit.text)).toEqual(['Hello'])
+    })
+
     it('skips a tags field with accept: options', () => {
       const content = { topics: ['design', 'architecture'], keywords: ['red', 'blue'] }
       const fields = {

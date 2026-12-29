@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace JohannSchopplich\ContentTranslator\Translation;
 
 use Closure;
+use JohannSchopplich\ContentTranslator\FieldOptions;
 use JohannSchopplich\ContentTranslator\KirbyText;
 use JohannSchopplich\ContentTranslator\TranslatorConfig;
 use Kirby\Data\Data;
@@ -116,7 +117,8 @@ final class Collector
      */
     private static function isVerbatimField(array $field): bool
     {
-        return $field['type'] === 'tags' && ($field['accept'] ?? null) === 'options';
+        return ($field[FieldOptions::OPTION_NAME] ?? null) === false ||
+            ($field['type'] === 'tags' && ($field['accept'] ?? null) === 'options');
     }
 
     /**

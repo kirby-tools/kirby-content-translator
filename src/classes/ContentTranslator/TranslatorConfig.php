@@ -70,7 +70,7 @@ final readonly class TranslatorConfig
         $fields = Fields::for($model)->toProps();
         unset($fields['title'], $fields['slug']);
 
-        return $fields;
+        return FieldOptions::merge($fields, $model->blueprint()->fields());
     }
 
     public static function fromOptions(array $options = []): self
