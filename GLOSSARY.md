@@ -51,8 +51,12 @@ _Avoid_: settings, props, local configuration
 ### Fields
 
 **Eligible field**:
-A top-level field its model's options admit to import and translation: its type is enabled, it is not excluded, and its blueprint does not opt it out of translation.
+A top-level field its model's options admit to import and translation: its type is enabled, it is not excluded, and Kirby stores a value for it per language.
 _Avoid_: translatable field, syncable field
+
+**Verbatim field**:
+A field at any depth that no strategy receives: it or a field around it sets `content-translator: false`, or it is a tags field that accepts only its predefined options. An import treats it like any other field, so a top-level one can still be an eligible field.
+_Avoid_: excluded field, untranslatable field, locked field
 
 **Missing field**:
 An eligible field the default language fills and a secondary language leaves empty.
