@@ -517,6 +517,21 @@ final class CollectorTest extends TestCase
     }
 
     #[Test]
+    public function skips_a_tags_field_with_accept_options(): void
+    {
+        $content = ['topics' => 'design, architecture', 'keywords' => 'red, blue'];
+        $fields = [
+            'topics' => self::field(['type' => 'tags', 'accept' => 'options']),
+            'keywords' => self::field(['type' => 'tags', 'accept' => 'all']),
+        ];
+
+        $result = (new Collector($fields, self::defaultConfig()))->collect($content);
+
+        $this->assertCount(1, $result->translations);
+        $this->assertSame('keywords', $result->translations[0]->unit->fieldKey);
+    }
+
+    #[Test]
     public function respects_include_and_exclude_field_filters(): void
     {
         $content = ['title' => 'Hello', 'subtitle' => 'World', 'body' => 'Skip'];

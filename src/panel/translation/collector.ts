@@ -10,7 +10,7 @@ import type {
 } from 'kirby-types'
 import type { CollectedTranslation, CollectorOptions, CollectorResult } from './types'
 import { isObject } from 'utilful'
-import { flattenTabFields, isBlockTranslatable } from '../utils/fields'
+import { flattenTabFields, isBlockTranslatable, isVerbatimField } from '../utils/fields'
 import { splitKirbyText } from './kirby-text'
 
 interface CollectorContext {
@@ -71,6 +71,7 @@ function collectFromObject(
     if (Array.isArray(value) && value.length === 0) continue
     if (!fields[key]) continue
     if (fields[key].translate === false) continue
+    if (isVerbatimField(fields[key])) continue
     if (!fieldTypes.includes(fields[key].type)) continue
 
     collectFromField(content, key, value, fields[key], context, parentFieldKey)

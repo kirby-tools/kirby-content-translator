@@ -3,6 +3,7 @@ import type {
   KirbyBlocksFieldProps,
   KirbyFieldProps,
   KirbyLayoutFieldProps,
+  KirbyTagsFieldProps,
 } from 'kirby-types'
 import { isObject } from 'utilful'
 
@@ -14,6 +15,14 @@ export function isBlockTranslatable(block: KirbyBlock) {
   return (
     isObject(block.content) && block.id != null && block.isHidden !== true && block.type !== 'code'
   )
+}
+
+/**
+ * A tags field that accepts only its options stores their values, which a
+ * translation would no longer match.
+ */
+export function isVerbatimField(field: KirbyFieldProps) {
+  return field.type === 'tags' && (field as KirbyTagsFieldProps).accept === 'options'
 }
 
 export function flattenTabFields(

@@ -97,12 +97,26 @@ final class Collector
             if (($fields[$fieldName]['translate'] ?? true) === false) {
                 continue;
             }
+            if (self::isVerbatimField($fields[$fieldName])) {
+                continue;
+            }
             if (!in_array($fields[$fieldName]['type'], $this->config->fieldTypes, true)) {
                 continue;
             }
 
             $this->collectFromField($node, $fieldName, $value, $fields[$fieldName], $parentFieldKey);
         }
+    }
+
+    /**
+     * A tags field that accepts only its options stores their values, which a
+     * translation would no longer match.
+     *
+     * @param array<string, mixed> $field
+     */
+    private static function isVerbatimField(array $field): bool
+    {
+        return $field['type'] === 'tags' && ($field['accept'] ?? null) === 'options';
     }
 
     /**

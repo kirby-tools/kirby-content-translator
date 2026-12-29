@@ -443,6 +443,22 @@ describe('collectTranslations', () => {
       expect(translations[0]!.unit.text).toBe('Hello')
     })
 
+    it('skips a tags field with accept: options', () => {
+      const content = { topics: ['design', 'architecture'], keywords: ['red', 'blue'] }
+      const fields = {
+        topics: field({ type: 'tags', name: 'tags', accept: 'options' }),
+        keywords: field({ type: 'tags', name: 'tags', accept: 'all' }),
+      }
+
+      const { translations } = collectTranslations(content, {
+        ...defaultOptions,
+        fields,
+      })
+
+      expect(translations).toHaveLength(1)
+      expect(translations[0]!.unit.fieldKey).toBe('keywords')
+    })
+
     it('respects includeFields filter', () => {
       const content = { title: 'Hello', subtitle: 'World' }
       const fields = {
