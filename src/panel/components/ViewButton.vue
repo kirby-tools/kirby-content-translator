@@ -45,23 +45,21 @@ const hasLicenseItems = computed(
   () => !__PLAYGROUND__ && context.value !== undefined && context.value.licenseStatus !== 'active',
 )
 
+// A single language file already sets `panel.multilang`.
+const hasSecondaryLanguage = panel.languages.length > 1
+
 let actionsInitialization: Promise<void> | undefined
 
-const contextInitialization = (async () => {
+const contextInitialization = hasSecondaryLanguage ? initializeContext() : undefined
+
+async function initializeContext() {
   try {
     context.value = await usePluginContext()
   } catch (error) {
     hasInitializationError.value = true
     panel.error(error as Error)
-    return
   }
-
-  if (!panel.multilang) {
-    panel.notification.error(
-      'The Content Translator plugin requires a multi-language Kirby installation.',
-    )
-  }
-})()
+}
 
 function onToggle() {
   // Kirby mounts the buttons for every view, so `initialize()` at mount would
@@ -71,7 +69,7 @@ function onToggle() {
 
 async function initializeActions() {
   await contextInitialization
-  if (!context.value || !panel.multilang) return
+  if (!context.value) return
 
   try {
     await initialize(context.value)
@@ -89,7 +87,7 @@ async function initializeActions() {
 
 <template>
   <ViewButtonBody
-    v-if="!hasInitializationError"
+    v-if="hasSecondaryLanguage && !hasInitializationError"
     :actions="actions"
     :label="label || panel.t('johannschopplich.content-translator.viewButton.label')"
     :theme="theme"

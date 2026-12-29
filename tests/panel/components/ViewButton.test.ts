@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import ViewButton from '../../../src/panel/components/ViewButton.vue'
 
 const initialize = vi.hoisted(() => vi.fn(async () => {}))
+const usePluginContext = vi.hoisted(() => vi.fn(async () => ({ licenseStatus: 'active' })))
+const panelLanguages = vi.hoisted(() => ({ value: [] as { code: string }[] }))
 
 vi.mock('kirbyuse', () => ({
   usePanel: () => ({
     multilang: true,
+    languages: panelLanguages.value,
     t: (key: string) => key,
     view: { component: 'k-site-view' },
   }),
@@ -19,7 +22,7 @@ vi.mock('@kirby-tools/licensing/components', () => ({
 }))
 
 vi.mock('../../../src/panel/composables/plugin', () => ({
-  usePluginContext: async () => ({ licenseStatus: 'active' }),
+  usePluginContext,
 }))
 
 vi.mock('../../../src/panel/composables/translation', () => ({
@@ -62,6 +65,11 @@ async function toggle(wrapper: ReturnType<typeof mountButton>) {
   await flushPromises()
 }
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  panelLanguages.value = [{ code: 'en' }, { code: 'de' }]
+})
+
 it('calls initialize once from the first click and not at mount', async () => {
   const wrapper = mountButton()
   await flushPromises()
@@ -72,4 +80,14 @@ it('calls initialize once from the first click and not at mount', async () => {
   await toggle(wrapper)
 
   expect(initialize).toHaveBeenCalledTimes(1)
+})
+
+it('renders nothing and requests no context with a single language', async () => {
+  panelLanguages.value = [{ code: 'en' }]
+
+  const wrapper = mountButton()
+  await flushPromises()
+
+  expect(wrapper.find('button').exists()).toBe(false)
+  expect(usePluginContext).not.toHaveBeenCalled()
 })
