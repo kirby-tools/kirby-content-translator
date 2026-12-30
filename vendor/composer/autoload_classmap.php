@@ -12,6 +12,7 @@ return array(
     'JohannSchopplich\\ContentTranslator\\ContentTranslatorField' => $baseDir . '/src/classes/ContentTranslator/ContentTranslatorField.php',
     'JohannSchopplich\\ContentTranslator\\DeepL' => $baseDir . '/src/classes/ContentTranslator/DeepL.php',
     'JohannSchopplich\\ContentTranslator\\DeepLLanguages' => $baseDir . '/src/classes/ContentTranslator/DeepLLanguages.php',
+    'JohannSchopplich\\ContentTranslator\\FieldOptions' => $baseDir . '/src/classes/ContentTranslator/FieldOptions.php',
     'JohannSchopplich\\ContentTranslator\\KirbyText' => $baseDir . '/src/classes/ContentTranslator/KirbyText.php',
     'JohannSchopplich\\ContentTranslator\\Licensing' => $baseDir . '/src/classes/ContentTranslator/Licensing.php',
     'JohannSchopplich\\ContentTranslator\\PanelContext' => $baseDir . '/src/classes/ContentTranslator/PanelContext.php',

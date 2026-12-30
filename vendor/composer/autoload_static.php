@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit79d7cc758d3370526a050c158589a31b
+class ComposerStaticInit54bec81f41aaa42f266c0b631b60bf93
 {
     public static $prefixLengthsPsr4 = array (
         'K' =>
@@ -40,6 +40,7 @@ class ComposerStaticInit79d7cc758d3370526a050c158589a31b
         'JohannSchopplich\\ContentTranslator\\ContentTranslatorField' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/ContentTranslatorField.php',
         'JohannSchopplich\\ContentTranslator\\DeepL' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/DeepL.php',
         'JohannSchopplich\\ContentTranslator\\DeepLLanguages' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/DeepLLanguages.php',
+        'JohannSchopplich\\ContentTranslator\\FieldOptions' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/FieldOptions.php',
         'JohannSchopplich\\ContentTranslator\\KirbyText' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/KirbyText.php',
         'JohannSchopplich\\ContentTranslator\\Licensing' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/Licensing.php',
         'JohannSchopplich\\ContentTranslator\\PanelContext' => __DIR__ . '/../..' . '/src/classes/ContentTranslator/PanelContext.php',
@@ -83,9 +84,9 @@ class ComposerStaticInit79d7cc758d3370526a050c158589a31b
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit79d7cc758d3370526a050c158589a31b::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit54bec81f41aaa42f266c0b631b60bf93::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit54bec81f41aaa42f266c0b631b60bf93::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit54bec81f41aaa42f266c0b631b60bf93::$classMap;
 
         }, null, ClassLoader::class);
     }
