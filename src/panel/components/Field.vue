@@ -46,7 +46,9 @@ const info = computed(() =>
     : undefined,
 )
 
-if (panel.multilang) {
+const hasSecondaryLanguage = panel.languages.length > 1
+
+if (hasSecondaryLanguage) {
   ;(async () => {
     try {
       await initialize(await usePluginContext())
@@ -68,8 +70,8 @@ if (panel.multilang) {
       />
     </template>
 
-    <k-box v-if="!panel.multilang" theme="empty">
-      <k-text>This field requires multi-language support to be enabled.</k-text>
+    <k-box v-if="!hasSecondaryLanguage" theme="empty">
+      <k-text>This field requires a second language to translate into.</k-text>
     </k-box>
     <div v-else-if="isInitialized" class="[&>*+*]:kct-mt-[var(--spacing-1)]">
       <k-box v-if="!hasAnyStrategy" theme="empty">

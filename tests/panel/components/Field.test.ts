@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
 import Field from '../../../src/panel/components/Field.vue'
 
+const panelLanguages = vi.hoisted(() => ({ value: [] as { code: string }[] }))
+
 vi.mock('kirbyuse', () => ({
-  usePanel: () => ({ multilang: true, t: (key: string) => key }),
+  usePanel: () => ({ multilang: true, languages: panelLanguages.value, t: (key: string) => key }),
 }))
 
 vi.mock('@kirby-tools/licensing/components', () => ({
@@ -32,17 +34,40 @@ vi.mock('../../../src/panel/composables/translator-actions', () => ({
   }),
 }))
 
-it('passes disabled on to k-field', () => {
-  const wrapper = mount(Field, {
+const KField = defineComponent({
+  setup:
+    (_, { slots }) =>
+    () =>
+      h('div', slots.default?.()),
+})
+
+function mountField(props: Record<string, unknown> = {}, stubs: Record<string, unknown> = {}) {
+  return mount(Field, {
     props: {
       name: 'translator',
       label: 'Content Translator',
       licenseStatus: 'active',
       licenseDialog: '',
-      disabled: true,
+      ...props,
     },
-    global: { stubs: { 'k-field': true, 'k-box': true, 'k-text': true } },
+    global: { stubs: { 'k-field': true, 'k-box': true, 'k-text': true, ...stubs } },
   })
+}
+
+beforeEach(() => {
+  panelLanguages.value = [{ code: 'en' }, { code: 'de' }]
+})
+
+it('passes disabled on to k-field', () => {
+  const wrapper = mountField({ disabled: true })
 
   expect(wrapper.find('k-field-stub').attributes('disabled')).toBe('true')
+})
+
+it('shows a hint in place of the actions with a single language', () => {
+  panelLanguages.value = [{ code: 'en' }]
+
+  const wrapper = mountField({}, { 'k-field': KField })
+
+  expect(wrapper.find('k-box-stub').exists()).toBe(true)
 })

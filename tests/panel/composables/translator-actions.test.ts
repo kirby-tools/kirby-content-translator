@@ -10,7 +10,6 @@ const GERMAN = { code: 'de', name: 'Deutsch', default: false } as PanelLanguageI
 
 const panel = {
   t: (key: string) => key,
-  multilang: true,
   language: FRENCH,
   languages: [ENGLISH, FRENCH, GERMAN],
   plugins: { thirdParty: {} },

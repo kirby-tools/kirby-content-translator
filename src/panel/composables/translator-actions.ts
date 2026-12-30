@@ -40,9 +40,7 @@ export function useContentTranslatorActions() {
   })
 
   const resolution = computed(() =>
-    isInitialized.value && panel.multilang
-      ? resolveTranslatorActions(actionOptions.value)
-      : undefined,
+    isInitialized.value ? resolveTranslatorActions(actionOptions.value) : undefined,
   )
   const actions = computed(() => resolution.value?.groups ?? [])
   const hasDefaultLanguageInfo = computed(() => resolution.value?.hasDefaultLanguageInfo ?? false)
